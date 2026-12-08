@@ -34,7 +34,7 @@ def run_cli() -> None:
         if not request:
             continue
 
-        response = coordinator.process_request(request)
+        response = coordinator.process_request(request, user_id="cli")
         print("\nAI:", response["response"], "\n")
 
 

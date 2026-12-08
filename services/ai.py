@@ -1,43 +1,117 @@
 
-import os
 from typing import Optional
 
-from config import OPENAI_API_KEY, OPENAI_MODEL
+from config import GEMINI_API_KEY, GEMINI_MODEL
 
 
 class AIService:
-    """Единый OpenAI-сервис для всех AI-агентов."""
+    """Единый Google Gemini-сервис для всех AI-агентов."""
 
     def __init__(self, api_key: Optional[str] = None, model: Optional[str] = None):
-        self.api_key = api_key or OPENAI_API_KEY
-        self.model = model or OPENAI_MODEL
+        self.api_key = api_key or GEMINI_API_KEY
+        self.model = model or GEMINI_MODEL
         self.client = None
 
         if self.api_key:
             try:
-                from openai import OpenAI
+                from google import genai
 
-                self.client = OpenAI(api_key=self.api_key)
+                self.client = genai.Client(
+                    api_key=self.api_key,
+                    http_options={"timeout": 30000},
+                )
             except ImportError as exc:
                 raise RuntimeError(
-                    "Пакет openai не установлен."
+                    "Пакет google-genai не установлен."
+                ) from exc
+            except Exception as exc:
+                raise RuntimeError(
+                    "Не удалось инициализировать Gemini-клиент."
                 ) from exc
 
     def generate_text(self, prompt: str, system_instruction: Optional[str] = None) -> str:
         if not self.api_key:
-            raise RuntimeError("OPENAI_API_KEY не найден в переменных окружения.")
+            raise RuntimeError("GEMINI_API_KEY не найден в переменных окружения.")
 
         if self.client is None:
-            raise RuntimeError("OpenAI-клиент не инициализирован.")
+            raise RuntimeError("Gemini-клиент не инициализирован.")
 
-        messages = []
-        if system_instruction:
-            messages.append({"role": "system", "content": system_instruction})
-        messages.append({"role": "user", "content": prompt})
+        try:
+            config = (
+                {"system_instruction": system_instruction}
+                if system_instruction
+                else None
+            )
+            candidate_models = [self.model]
+            if self.model != "gemini-flash-latest":
+                candidate_models.append("gemini-flash-latest")
+            if "gemini-2.5-flash-lite" not in candidate_models:
+                candidate_models.append("gemini-2.5-flash-lite")
 
-        response = self.client.chat.completions.create(
-            model=self.model,
-            messages=messages,
-        )
-        content = response.choices[0].message.content
-        return content or ""
+            last_exception = None
+            for candidate_model in candidate_models:
+                try:
+                    response = self.client.models.generate_content(
+                        model=candidate_model,
+                        contents=prompt,
+                        config=config,
+                    )
+                    content = getattr(response, "text", None)
+                    if not content:
+                        raise RuntimeError("Gemini вернул пустой ответ.")
+                    return content
+                except Exception as exc:
+                    last_exception = exc
+                    code = getattr(exc, "code", None)
+                    status = getattr(exc, "status", None)
+                    normalized_code = code or status
+                    if (
+                        normalized_code != 404
+                        and "404" not in str(exc)
+                        and "NOT_FOUND" not in str(exc).upper()
+                        and normalized_code not in (500, 502, 503, 504)
+                        and "504" not in str(exc)
+                        and "DEADLINE_EXCEEDED" not in str(exc).upper()
+                    ):
+                        raise
+
+            if last_exception is not None:
+                raise last_exception
+            raise RuntimeError("Gemini не удалось найти доступную модель.")
+        except Exception as exc:
+            code = getattr(exc, "code", None)
+            status = getattr(exc, "status", None)
+            normalized_code = code or status
+
+            if (
+                normalized_code == 429
+                or "429" in str(exc)
+                or "RESOURCE_EXHAUSTED" in str(exc).upper()
+            ):
+                raise RuntimeError(
+                    "Превышен лимит Gemini API или квота. Повторите позже."
+                ) from exc
+            if (
+                normalized_code == 404
+                or "404" in str(exc)
+                or "NOT_FOUND" in str(exc).upper()
+            ):
+                raise RuntimeError(
+                    "Модель Gemini недоступна. Проверьте GEMINI_MODEL."
+                ) from exc
+            if normalized_code in (401, 403) or "401" in str(exc) or "403" in str(exc):
+                raise RuntimeError(
+                    "Gemini отклонил ключ доступа или права API."
+                ) from exc
+            if normalized_code == 400 or "400" in str(exc):
+                raise RuntimeError(
+                    "Gemini отклонил некорректный запрос."
+                ) from exc
+            if normalized_code in (500, 502, 503, 504):
+                raise RuntimeError(
+                    "Gemini временно недоступен. Повторите позже."
+                ) from exc
+
+            raise RuntimeError(
+                "Ошибка Gemini API."
+            ) from exc

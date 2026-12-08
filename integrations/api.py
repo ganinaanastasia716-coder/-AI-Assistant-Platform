@@ -5,5 +5,5 @@ from services.ai import AIService
 
 
 def generate_text(prompt: str, system_instruction: Optional[str] = None) -> str:
-    """Точка API-слоя для вызова общего OpenAI-сервиса."""
+    """Точка API-слоя для вызова общего Gemini-сервиса."""
     return AIService().generate_text(prompt, system_instruction)

@@ -36,7 +36,11 @@ class TelegramBot:
         if not update.message or not update.message.text:
             return
 
-        result = self.coordinator.process_request(update.message.text)
+        user_id = str(update.effective_user.id if update.effective_user else "telegram")
+        result = self.coordinator.process_request(
+            update.message.text,
+            user_id=user_id,
+        )
         text = str(result.get("response", "")) if isinstance(result, dict) else str(result)
 
         for start in range(0, len(text) or 1, 4096):

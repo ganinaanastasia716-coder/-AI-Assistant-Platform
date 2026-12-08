@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>АгентПульс</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <button class="brand" data-page="home" type="button">
+            <span class="brand-mark">AP</span>
+            <span>АгентПульс</span>
+        </button>
+
+        <nav class="nav" aria-label="Основная навигация">
+            <button class="nav-item active" data-page="home" type="button">
+                <span>⌂</span><span>Главная</span>
+            </button>
+            <button class="nav-item" data-page="agents" type="button">
+                <span>◇</span><span>Агенты</span>
+            </button>
+            <button class="nav-item" data-page="memory" type="button">
+                <span>◉</span><span>Память</span>
+            </button>
+            <button class="nav-item" data-page="training" type="button">
+                <span>↗</span><span>Обучение</span>
+            </button>
+            <button class="nav-item" data-page="knowledge" type="button">
+                <span>▦</span><span>База знаний</span>
+            </button>
+            <button class="nav-item" data-page="history" type="button">
+                <span>◷</span><span>История</span>
+            </button>
+            <button class="nav-item" data-page="settings" type="button">
+                <span>⚙</span><span>Настройки</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-status">
+            <span class="status-dot"></span>
+            <span id="health-status">Проверка системы...</span>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">AI WORKSPACE</p>
+                <h1 id="page-title">Главная</h1>
+            </div>
+            <div class="topbar-actions">
+                <span class="user-chip">Пользователь</span>
+            </div>
+        </header>
+
+        <section class="page active" id="page-home">
+            <div class="workspace">
+                <section class="chat-panel">
+                    <div class="chat-header">
+                        <div>
+                            <p class="eyebrow">Центральный чат</p>
+                            <h2>Чем можем помочь?</h2>
+                        </div>
+                        <button class="icon-button" id="clear-chat" type="button" title="Очистить чат">×</button>
+                    </div>
+
+                    <div class="messages" id="messages" aria-live="polite">
+                        <article class="message assistant">
+                            <div class="message-avatar">AP</div>
+                            <div class="message-content">
+                                <p>Здравствуйте! Опишите задачу — я передам её подходящему агенту.</p>
+                            </div>
+                        </article>
+                    </div>
+
+                    <form class="composer" id="chat-form">
+                        <textarea id="chat-input" rows="1"
+                            placeholder="Напишите сообщение..."
+                            maxlength="4000"></textarea>
+                        <button class="send-button" type="submit" aria-label="Отправить">➤</button>
+                    </form>
+                </section>
+
+                <aside class="agents-panel">
+                    <div class="agents-heading">
+                        <div>
+                            <p class="eyebrow">Команда</p>
+                            <h2>Агенты</h2>
+                        </div>
+                        <span class="agent-count" id="agent-count">0</span>
+                    </div>
+                    <div class="agent-grid" id="agent-grid"></div>
+                </aside>
+            </div>
+        </section>
+
+        <section class="page" id="page-agents">
+            <div class="placeholder-card">
+                <p class="eyebrow">КАТАЛОГ</p>
+                <h2>Все агенты платформы</h2>
+                <div class="agent-grid expanded" id="agents-page-grid"></div>
+            </div>
+        </section>
+
+        <section class="page" id="page-memory">
+            <div class="placeholder-card"><h2>Память</h2><p>Контекст пользователя доступен через Mem0 и локальный JSON.</p></div>
+        </section>
+        <section class="page" id="page-training">
+            <div class="placeholder-card"><h2>Обучение</h2><p>Управление инструкциями и правилами доступно через Training Manager.</p></div>
+        </section>
+        <section class="page" id="page-knowledge">
+            <div class="placeholder-card"><h2>База знаний</h2><p>Документы доступны через SQLite и ChromaDB.</p></div>
+        </section>
+        <section class="page" id="page-history">
+            <div class="placeholder-card"><h2>История</h2><p>История диалогов сохраняется в памяти пользователя.</p></div>
+        </section>
+        <section class="page" id="page-settings">
+            <div class="placeholder-card"><h2>Настройки</h2><p>Провайдер AI: Google Gemini.</p></div>
+        </section>
+    </main>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

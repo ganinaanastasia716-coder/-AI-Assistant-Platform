@@ -29,7 +29,7 @@ settings = Settings(
     openai_api_key=os.getenv("OPENAI_API_KEY", "").strip(),
     openai_model=os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip(),
     gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
-    gemini_model=os.getenv("GEMINI_MODEL", "gemini-flash-latest").strip(),
+    gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip(),
     mem0_api_key=os.getenv("MEM0_API_KEY", "").strip(),
     mem0_enabled=os.getenv("MEM0_ENABLED", "false").lower() == "true",
     telegram_bot_token=os.getenv("TELEGRAM_BOT_TOKEN", "").strip(),

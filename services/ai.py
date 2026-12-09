@@ -1,7 +1,12 @@
 
-from typing import Optional
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Dict, Iterator, List, Optional, Sequence
 
 from config import GEMINI_API_KEY, GEMINI_MODEL
+
+
+_ACTIVE_MEDIA: ContextVar[tuple] = ContextVar("active_gemini_media", default=())
 
 
 class AIService:
@@ -29,6 +34,39 @@ class AIService:
                     "Не удалось инициализировать Gemini-клиент."
                 ) from exc
 
+    @contextmanager
+    def with_media(
+        self,
+        media_parts: Sequence[Dict[str, object]],
+    ) -> Iterator[None]:
+        normalized = []
+        total_size = 0
+        for item in media_parts:
+            data = item.get("data")
+            mime_type = item.get("mime_type")
+            if not isinstance(data, bytes) or not isinstance(mime_type, str):
+                raise ValueError("Invalid multimodal attachment.")
+            if not (
+                mime_type == "application/pdf"
+                or mime_type.startswith("image/")
+                or mime_type.startswith("audio/")
+            ):
+                raise ValueError("Unsupported multimodal attachment type.")
+            total_size += len(data)
+            if total_size > 20 * 1024 * 1024:
+                raise ValueError("Multimodal attachments exceed the request limit.")
+            normalized.append({
+                "data": data,
+                "mime_type": mime_type,
+                "label": str(item.get("label") or "attached file")[:180],
+            })
+
+        token = _ACTIVE_MEDIA.set(tuple(normalized))
+        try:
+            yield
+        finally:
+            _ACTIVE_MEDIA.reset(token)
+
     def generate_text(self, prompt: str, system_instruction: Optional[str] = None) -> str:
         if not self.api_key:
             raise RuntimeError("GEMINI_API_KEY не найден в переменных окружения.")
@@ -37,6 +75,23 @@ class AIService:
             raise RuntimeError("Gemini-клиент не инициализирован.")
 
         try:
+            media_parts = _ACTIVE_MEDIA.get()
+            contents = prompt
+            if media_parts:
+                from google.genai import types
+
+                contents = []
+                for item in media_parts:
+                    contents.append(
+                        f"Прикреплённый файл: {item['label']}"
+                    )
+                    contents.append(
+                        types.Part.from_bytes(
+                            data=item["data"],
+                            mime_type=item["mime_type"],
+                        )
+                    )
+                contents.append(prompt)
             config = (
                 {"system_instruction": system_instruction}
                 if system_instruction
@@ -45,15 +100,15 @@ class AIService:
             candidate_models = [self.model]
             if self.model != "gemini-flash-latest":
                 candidate_models.append("gemini-flash-latest")
-            if "gemini-2.5-flash-lite" not in candidate_models:
-                candidate_models.append("gemini-2.5-flash-lite")
+            if "gemini-3.5-flash-lite" not in candidate_models:
+                candidate_models.append("gemini-3.5-flash-lite")
 
             last_exception = None
             for candidate_model in candidate_models:
                 try:
                     response = self.client.models.generate_content(
                         model=candidate_model,
-                        contents=prompt,
+                        contents=contents,
                         config=config,
                     )
                     content = getattr(response, "text", None)

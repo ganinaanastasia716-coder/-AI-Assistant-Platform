@@ -42,6 +42,15 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(agent.run(""), "Пожалуйста, введите запрос.")
         self.assertEqual(agent.run(None), "Ошибка: запрос должен быть текстом.")
 
+    def test_base_agent_propagates_processing_errors(self):
+        class FailingAgent(BaseAgent):
+            def process(self, request):
+                raise RuntimeError("AI provider unavailable")
+
+        agent = FailingAgent(ai_service=MockAIService())
+        with self.assertRaisesRegex(RuntimeError, "AI provider unavailable"):
+            agent.run("тестовый запрос")
+
 
 if __name__ == "__main__":
     unittest.main()

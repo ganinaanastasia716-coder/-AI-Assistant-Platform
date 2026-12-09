@@ -280,7 +280,8 @@ class AgentMemory:
         user_id: str,
         agent_name: str,
         role: str,
-        content: str
+        content: str,
+        persist_to_mem0: bool = True,
     ):
         record = {
             "user_id": str(user_id),
@@ -294,16 +295,17 @@ class AgentMemory:
             self.data["history"].append(record)
 
         self.save()
-        self._mem0_add(
-            str(user_id),
-            role,
-            content,
-            {
-                "source": "agent_memory",
-                "type": "history",
-                "agent": agent_name,
-            },
-        )
+        if persist_to_mem0:
+            self._mem0_add(
+                str(user_id),
+                role,
+                content,
+                {
+                    "source": "agent_memory",
+                    "type": "history",
+                    "agent": agent_name,
+                },
+            )
 
     def add_fact(
         self,

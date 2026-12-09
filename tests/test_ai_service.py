@@ -74,6 +74,38 @@ class AIServiceTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "временно недоступен"):
             service.generate_text("Запрос")
 
+    def test_multimodal_context_is_applied_only_to_current_request(self):
+        from google.genai import types
+
+        service = AIService(api_key="test-key", model="test-model")
+        service.client = FakeGeminiClient()
+        media = [{
+            "data": b"image-bytes",
+            "mime_type": "image/png",
+            "label": "scan.png",
+        }]
+
+        with service.with_media(media):
+            self.assertEqual(service.generate_text("Опиши изображение."), "Gemini mock response")
+            contents = service.client.models.contents
+            self.assertEqual(contents[-1], "Опиши изображение.")
+            image_part = contents[1]
+            self.assertIsInstance(image_part, types.Part)
+            self.assertEqual(image_part.inline_data.mime_type, "image/png")
+            self.assertEqual(image_part.inline_data.data, b"image-bytes")
+
+        service.generate_text("Обычный текст.")
+        self.assertEqual(service.client.models.contents, "Обычный текст.")
+
+    def test_multimodal_context_rejects_unsupported_media_type(self):
+        service = AIService(api_key="test-key", model="test-model")
+        with self.assertRaisesRegex(ValueError, "Unsupported multimodal"):
+            with service.with_media([{
+                "data": b"binary",
+                "mime_type": "application/x-executable",
+            }]):
+                pass
+
 
 if __name__ == "__main__":
     unittest.main()

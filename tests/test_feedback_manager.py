@@ -113,6 +113,37 @@ class FeedbackManagerTests(unittest.TestCase):
                 6,
             )
 
+    def test_feedback_is_searchable_and_analyzable_by_skill(self):
+        skill_id = "sales/sales_strategy"
+        feedback_id = self.feedback.add_feedback(
+            self.agent_name,
+            "Составь план продаж",
+            "Общий ответ.",
+            2,
+            comment="Не хватает конкретных шагов",
+            corrected_response="Добавить конкретные шаги",
+            skill_ids=[skill_id],
+        )
+
+        record = self.feedback.get_feedback_record(feedback_id)
+        self.assertEqual(record["skill_ids"], [skill_id])
+        self.assertEqual(
+            self.feedback.search_feedback(
+                self.agent_name,
+                skill_id=skill_id,
+            )[0]["id"],
+            feedback_id,
+        )
+        analysis = self.feedback.analyze_skill_feedback(skill_id)
+        self.assertEqual(analysis["total"], 1)
+        self.assertEqual(analysis["average_rating"], 2)
+
+        self.feedback.update_feedback(feedback_id, rating=3)
+        self.assertEqual(
+            self.feedback.get_feedback_record(feedback_id)["skill_ids"],
+            [skill_id],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

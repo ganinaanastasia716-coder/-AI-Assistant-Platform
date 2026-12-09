@@ -1,10 +1,7 @@
-import logging
 from abc import ABC, abstractmethod
 from typing import Any, Optional
 
 from services.ai import AIService
-
-logger = logging.getLogger(__name__)
 
 
 class BaseAgent(ABC):
@@ -23,11 +20,7 @@ class BaseAgent(ABC):
         if not request.strip():
             return "Пожалуйста, введите запрос."
 
-        try:
-            result = self.process(request)
-            if not isinstance(result, str):
-                raise TypeError("Агент должен возвращать строку.")
-            return result
-        except Exception:
-            logger.exception("Ошибка при работе агента %s", self.__class__.__name__)
-            return "Не удалось обработать запрос. Попробуйте позже."
+        result = self.process(request)
+        if not isinstance(result, str):
+            raise TypeError("Агент должен возвращать строку.")
+        return result

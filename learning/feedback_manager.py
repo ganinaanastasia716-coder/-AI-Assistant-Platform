@@ -27,7 +27,8 @@ class FeedbackManager:
         agent_response,
         rating,
         comment="",
-        corrected_response=""
+        corrected_response="",
+        skill_ids=None,
     ):
         agent_name = str(agent_name).strip()
         user_request = str(user_request).strip()
@@ -55,7 +56,8 @@ class FeedbackManager:
                 "user_request": user_request,
                 "rating": rating,
                 "comment": comment,
-                "corrected_response": corrected_response
+                "corrected_response": corrected_response,
+                "skill_ids": list(skill_ids or []),
             }
         )
 
@@ -67,6 +69,7 @@ class FeedbackManager:
         rating,
         comment="",
         corrected_response="",
+        skill_ids=None,
     ):
         return self.add_feedback(
             agent_name,
@@ -75,6 +78,7 @@ class FeedbackManager:
             rating,
             comment,
             corrected_response,
+            skill_ids,
         )
 
     def get_feedback_record(self, feedback_id):
@@ -100,6 +104,7 @@ class FeedbackManager:
             "rating": metadata.get("rating", 0),
             "comment": metadata.get("comment", ""),
             "corrected_response": metadata.get("corrected_response", ""),
+            "skill_ids": metadata.get("skill_ids", []),
         }
 
     def update_feedback(
@@ -129,6 +134,7 @@ class FeedbackManager:
             "rating": new_rating,
             "comment": new_comment,
             "corrected_response": new_corrected,
+            "skill_ids": current["skill_ids"],
         }
 
         with self.knowledge.get_connection() as conn:
@@ -153,12 +159,15 @@ class FeedbackManager:
         query=None,
         min_rating=None,
         max_rating=None,
+        skill_id=None,
     ):
         feedback = self.get_feedback(agent_name)
         query = str(query).strip().lower() if query else ""
 
         results = []
         for item in feedback:
+            if skill_id and skill_id not in item.get("skill_ids", []):
+                continue
             rating = item["rating"]
             if min_rating is not None and rating < min_rating:
                 continue
@@ -198,10 +207,65 @@ class FeedbackManager:
                 "comment": metadata.get("comment", ""),
                 "corrected_response": metadata.get(
                     "corrected_response", ""
-                )
+                ),
+                "skill_ids": metadata.get("skill_ids", []),
             })
 
         return feedback
+
+    def get_feedback_for_skill(self, skill_id):
+        with self.knowledge.get_connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, agent_name, content, metadata
+                FROM agent_knowledge
+                WHERE category = 'feedback'
+                """
+            ).fetchall()
+
+        feedback = []
+        for row in rows:
+            metadata = json.loads(row[3]) if row[3] else {}
+            if skill_id not in metadata.get("skill_ids", []):
+                continue
+            feedback.append({
+                "id": row[0],
+                "agent_name": row[1],
+                "user_request": metadata.get("user_request", ""),
+                "agent_response": row[2],
+                "rating": metadata.get("rating", 0),
+                "comment": metadata.get("comment", ""),
+                "corrected_response": metadata.get("corrected_response", ""),
+                "skill_ids": metadata.get("skill_ids", []),
+            })
+        return feedback
+
+    def analyze_skill_feedback(self, skill_id):
+        feedback = self.get_feedback_for_skill(skill_id)
+        ratings = [item["rating"] for item in feedback]
+        errors = Counter()
+        for item in feedback:
+            for value in (item["comment"], item["corrected_response"]):
+                normalized = self._normalize_error(value)
+                if normalized:
+                    errors[normalized] += 1
+
+        return {
+            "skill_id": skill_id,
+            "total": len(feedback),
+            "average_rating": (
+                round(sum(ratings) / len(ratings), 2) if ratings else 0
+            ),
+            "low_rating_count": sum(1 for rating in ratings if rating <= 2),
+            "repeated_errors": [
+                {"error": error, "occurrences": count}
+                for error, count in sorted(
+                    errors.items(),
+                    key=lambda item: (-item[1], item[0]),
+                )
+                if count >= 2
+            ],
+        }
 
     def get_average_rating(self, agent_name):
         feedback = self.get_feedback(agent_name)

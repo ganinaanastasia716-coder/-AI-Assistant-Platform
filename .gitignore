@@ -10,3 +10,6 @@ venv/
 .DS_Store
 .idea/
 .vscode/
+database/plugins.sqlite3
+database/files.sqlite3
+/storage/

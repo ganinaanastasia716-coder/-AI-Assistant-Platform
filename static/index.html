@@ -26,8 +26,20 @@
             <button class="nav-item" data-page="training" type="button">
                 <span>↗</span><span>Обучение</span>
             </button>
+            <button class="nav-item" data-page="files" type="button">
+                <span>▤</span><span>Files / Файлы</span>
+            </button>
             <button class="nav-item" data-page="knowledge" type="button">
                 <span>▦</span><span>База знаний</span>
+            </button>
+            <button class="nav-item" data-page="skills" type="button">
+                <span>✦</span><span>Skills / Навыки агентов</span>
+            </button>
+            <button class="nav-item" data-page="plugins" type="button">
+                <span>⌘</span><span>Plugins / Интеграции</span>
+            </button>
+            <button class="nav-item" data-page="visualization" type="button">
+                <span>◉</span><span>Визуализация</span>
             </button>
             <button class="nav-item" data-page="history" type="button">
                 <span>◷</span><span>История</span>
@@ -75,10 +87,30 @@
                     </div>
 
                     <form class="composer" id="chat-form">
-                        <textarea id="chat-input" rows="1"
-                            placeholder="Напишите сообщение..."
-                            maxlength="4000"></textarea>
-                        <button class="send-button" type="submit" aria-label="Отправить">➤</button>
+                        <div class="composer-controls">
+                            <label class="file-picker" for="chat-file-input">
+                                Прикрепить файлы
+                                <input id="chat-file-input" type="file" multiple
+                                    accept=".pdf,.docx,.txt,.md,.csv,.xlsx,.pptx,image/*,video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo">
+                            </label>
+                            <select id="chat-file-purpose" aria-label="Сохранение файлов">
+                                <option value="chat">Только этот чат</option>
+                                <option value="library">Сохранить в «Мои файлы»</option>
+                                <option value="knowledge">Добавить в базу знаний</option>
+                            </select>
+                            <label class="file-memory-consent">
+                                <input id="chat-file-memory" type="checkbox">
+                                Разрешить сохранять важные факты в Mem0
+                            </label>
+                            <span class="file-status" id="chat-file-status" role="status"></span>
+                        </div>
+                        <div class="chat-file-list" id="chat-file-list" aria-live="polite"></div>
+                        <div class="composer-row">
+                            <textarea id="chat-input" rows="1"
+                                placeholder="Напишите сообщение..."
+                                maxlength="4000"></textarea>
+                            <button class="send-button" type="submit" aria-label="Отправить">➤</button>
+                        </div>
                     </form>
                 </section>
 
@@ -103,8 +135,379 @@
             </div>
         </section>
 
+        <section class="page" id="page-skills">
+            <div class="skills-workspace">
+                <section class="placeholder-card skills-list-panel">
+                    <div class="skills-heading">
+                        <div>
+                            <p class="eyebrow">LEARNING</p>
+                            <h2>Навыки агентов</h2>
+                        </div>
+                        <button class="primary-button" id="new-skill" type="button">
+                            Добавить навык
+                        </button>
+                    </div>
+                    <div class="skills-list" id="skills-list" aria-live="polite">
+                        Загрузка навыков...
+                    </div>
+                </section>
+
+                <form class="placeholder-card skill-editor" id="skill-form">
+                    <div>
+                        <p class="eyebrow">ИНСТРУКЦИЯ SKILL.MD</p>
+                        <h2 id="skill-editor-title">Новый навык</h2>
+                    </div>
+                    <label class="skill-field" for="skill-agent">
+                        Агент
+                        <select id="skill-agent" required></select>
+                    </label>
+                    <label class="skill-field" for="skill-category">
+                        Категория / ID
+                        <input id="skill-category" maxlength="80" required>
+                    </label>
+                    <label class="skill-field" for="skill-name">
+                        Название
+                        <input id="skill-name" maxlength="120" required>
+                    </label>
+                    <label class="skill-field" for="skill-description">
+                        Описание
+                        <input id="skill-description" maxlength="500" required>
+                    </label>
+                    <label class="skill-field" for="skill-keywords">
+                        Ключевые слова (через запятую)
+                        <input id="skill-keywords" maxlength="1000">
+                    </label>
+                    <label class="skill-field" for="skill-instruction">
+                        Инструкция
+                        <textarea id="skill-instruction" rows="9" maxlength="12000" required></textarea>
+                    </label>
+                    <label class="skill-enabled" for="skill-enabled">
+                        <input id="skill-enabled" type="checkbox" checked>
+                        Использовать навык при обработке запросов
+                    </label>
+                    <div class="skill-editor-actions">
+                        <button class="primary-button" id="skill-save-button" type="submit">
+                            Сохранить
+                        </button>
+                        <span id="skill-status" role="status"></span>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="page" id="page-plugins">
+            <section class="plugin-admin-bar">
+                <div>
+                    <p class="eyebrow">MCP · REST · OAUTH</p>
+                    <h2>Подключённые сервисы</h2>
+                    <p>Плагины запускаются только после явного подключения. Секреты не показываются повторно.</p>
+                </div>
+                <label class="plugin-admin-token" for="plugin-admin-token">
+                    Токен администратора
+                    <input id="plugin-admin-token" type="password" autocomplete="off"
+                        placeholder="Вводится только в этой вкладке">
+                </label>
+            </section>
+
+            <div class="plugins-workspace">
+                <section class="placeholder-card plugin-catalog">
+                    <div class="plugin-heading">
+                        <div>
+                            <p class="eyebrow">РЕЕСТР</p>
+                            <h2>Каталог интеграций</h2>
+                        </div>
+                        <button class="secondary-button" id="refresh-plugins" type="button">
+                            Обновить
+                        </button>
+                    </div>
+                    <div class="plugin-list" id="plugin-list" aria-live="polite">
+                        Загрузка плагинов...
+                    </div>
+                    <p class="plugin-status" id="plugin-status" role="status"></p>
+                </section>
+
+                <form class="placeholder-card plugin-editor" id="plugin-form">
+                    <div>
+                        <p class="eyebrow">НОВАЯ ИНТЕГРАЦИЯ</p>
+                        <h2>Добавить плагин</h2>
+                    </div>
+                    <label class="plugin-field" for="plugin-id">ID
+                        <input id="plugin-id" maxlength="64" pattern="[a-z0-9][a-z0-9_-]*" required>
+                    </label>
+                    <label class="plugin-field" for="plugin-name">Название
+                        <input id="plugin-name" maxlength="120" required>
+                    </label>
+                    <label class="plugin-field" for="plugin-description">Описание
+                        <input id="plugin-description" maxlength="1000" required>
+                    </label>
+                    <label class="plugin-field" for="plugin-protocol">Протокол
+                        <select id="plugin-protocol">
+                            <option value="mcp_stdio">MCP · локальный stdio</option>
+                            <option value="mcp_http">MCP · Streamable HTTP</option>
+                            <option value="rest">REST API</option>
+                        </select>
+                    </label>
+                    <div class="plugin-config-group" id="mcp-stdio-fields">
+                        <label class="plugin-field" for="plugin-command">Команда MCP-сервера
+                            <input id="plugin-command" placeholder="Например: npx">
+                        </label>
+                        <label class="plugin-field" for="plugin-args">Аргументы JSON-массив
+                            <textarea id="plugin-args" rows="2">[]</textarea>
+                        </label>
+                        <label class="plugin-field" for="plugin-api-key-env">
+                            Имя env-переменной для API Key
+                            <input id="plugin-api-key-env" value="PLUGIN_API_KEY">
+                        </label>
+                        <label class="plugin-field" for="plugin-keywords">
+                            Ключевые слова по инструментам (JSON)
+                            <textarea id="plugin-keywords" rows="3">{}</textarea>
+                        </label>
+                    </div>
+                    <div class="plugin-config-group" id="mcp-http-fields" hidden>
+                        <label class="plugin-field" for="plugin-mcp-endpoint">MCP endpoint
+                            <input id="plugin-mcp-endpoint" type="url" placeholder="https://service.example/mcp">
+                        </label>
+                        <label class="plugin-field" for="plugin-http-keywords">
+                            Ключевые слова по инструментам (JSON)
+                            <textarea id="plugin-http-keywords" rows="3">{}</textarea>
+                        </label>
+                    </div>
+                    <div class="plugin-config-group" id="rest-fields" hidden>
+                        <label class="plugin-field" for="plugin-rest-url">REST base URL
+                            <input id="plugin-rest-url" type="url" placeholder="https://service.example/api">
+                        </label>
+                        <label class="plugin-field" for="plugin-health-path">Путь проверки (необязательно)
+                            <input id="plugin-health-path" placeholder="/health">
+                        </label>
+                        <label class="plugin-field" for="plugin-rest-tools">
+                            Инструменты (JSON)
+                            <textarea id="plugin-rest-tools" rows="8">[]</textarea>
+                        </label>
+                    </div>
+                    <label class="plugin-field" for="plugin-auth-type">Авторизация
+                        <select id="plugin-auth-type">
+                            <option value="none">Не требуется</option>
+                            <option value="api_key">API Key</option>
+                            <option value="oauth2">OAuth 2.0</option>
+                        </select>
+                    </label>
+                    <div class="plugin-config-group" id="plugin-api-auth-fields" hidden>
+                        <label class="plugin-field" for="plugin-auth-header">Заголовок API Key
+                            <input id="plugin-auth-header" value="Authorization">
+                        </label>
+                        <label class="plugin-field" for="plugin-auth-prefix">Префикс заголовка
+                            <input id="plugin-auth-prefix" value="Bearer ">
+                        </label>
+                    </div>
+                    <div class="plugin-config-group" id="plugin-oauth-fields" hidden>
+                        <label class="plugin-field" for="plugin-oauth-client-id">OAuth Client ID
+                            <input id="plugin-oauth-client-id">
+                        </label>
+                        <label class="plugin-field" for="plugin-oauth-auth-url">Authorization URL
+                            <input id="plugin-oauth-auth-url" type="url">
+                        </label>
+                        <label class="plugin-field" for="plugin-oauth-token-url">Token URL
+                            <input id="plugin-oauth-token-url" type="url">
+                        </label>
+                        <label class="plugin-field" for="plugin-oauth-scopes">Scopes (через пробел)
+                            <input id="plugin-oauth-scopes">
+                        </label>
+                    </div>
+                    <label class="plugin-field" for="plugin-agents">
+                        Разрешённые агенты (можно выбрать несколько)
+                        <select id="plugin-agents" multiple size="5" required></select>
+                    </label>
+                    <button class="primary-button" id="plugin-create-button" type="submit">
+                        Зарегистрировать плагин
+                    </button>
+                    <p class="plugin-form-note">
+                        MCP-команды запускают локальные процессы. Добавляйте только доверенные серверы.
+                        Для изменений нужен PLUGIN_ADMIN_TOKEN; секреты шифруются ключом PLUGIN_SECRET_KEY.
+                    </p>
+                </form>
+            </div>
+
+            <section class="placeholder-card plugin-log-panel">
+                <div class="plugin-heading">
+                    <div>
+                        <p class="eyebrow">АУДИТ ИНСТРУМЕНТОВ</p>
+                        <h2>Последние вызовы</h2>
+                    </div>
+                    <button class="secondary-button" id="refresh-plugin-logs" type="button">
+                        Загрузить журнал
+                    </button>
+                </div>
+                <ol class="plugin-call-log" id="plugin-call-log">
+                    Журнал доступен администраторам после ввода токена.
+                </ol>
+            </section>
+        </section>
+
+        <section class="page" id="page-visualization">
+            <section class="visual-header">
+                <div>
+                    <p class="eyebrow">LIVE ORCHESTRATION</p>
+                    <h2>Как проходит запрос</h2>
+                    <p>Показан фактический путь последнего сообщения через платформу.</p>
+                </div>
+                <span class="visual-state" id="visual-state">Ожидание запроса</span>
+            </section>
+
+            <section class="flow-map" aria-label="Схема обработки запроса">
+                <article class="flow-node" id="flow-user">
+                    <span class="flow-icon">01</span>
+                    <strong>Пользователь</strong>
+                    <small>Отправляет запрос</small>
+                </article>
+                <span class="flow-arrow" aria-hidden="true">→</span>
+                <article class="flow-node" id="flow-coordinator">
+                    <span class="flow-icon">02</span>
+                    <strong>Coordinator</strong>
+                    <small>Определяет маршрут</small>
+                </article>
+                <span class="flow-arrow" aria-hidden="true">→</span>
+                <section class="flow-agent-group flow-node" id="flow-agent">
+                    <div class="flow-agent-heading">
+                        <strong>Команда агентов</strong>
+                        <small>Выбирается один агент</small>
+                    </div>
+                    <div class="flow-agents" id="flow-agents"></div>
+                </section>
+                <span class="flow-arrow" aria-hidden="true">→</span>
+                <article class="flow-node" id="flow-ai">
+                    <span class="flow-icon">03</span>
+                    <strong>Gemini AIService</strong>
+                    <small>Генерирует ответ</small>
+                </article>
+            </section>
+
+            <section class="context-map" aria-label="Источники контекста">
+                <article class="flow-node" id="flow-context">
+                    <strong>Контекст запроса</strong>
+                    <small>Память пользователя, Training Manager и доступные знания</small>
+                </article>
+                <article class="flow-node" id="flow-memory">
+                    <strong>AgentMemory</strong>
+                    <small>История и факты сохраняются после ответа</small>
+                </article>
+                <article class="flow-node" id="flow-skills">
+                    <strong>Skills Manager</strong>
+                    <small>Подбирает только подходящие включённые SKILL.md</small>
+                    <div class="selected-skills" id="selected-skills"></div>
+                </article>
+                <article class="flow-node" id="flow-plugins">
+                    <strong>Plugin Manager</strong>
+                    <small>Инструменты только активных подключений с разрешением агенту</small>
+                    <div class="selected-skills" id="selected-plugin-tools"></div>
+                </article>
+            </section>
+
+            <section class="trace-panel">
+                <div class="trace-heading">
+                    <div>
+                        <p class="eyebrow">ФАКТИЧЕСКИЕ СОБЫТИЯ</p>
+                        <h2>Путь последнего запроса</h2>
+                    </div>
+                </div>
+                <ol class="trace-events" id="trace-events">
+                    <li>Отправьте сообщение в чате — здесь появятся этапы обработки.</li>
+                </ol>
+            </section>
+
+            <section class="learning-panel">
+                <div class="learning-heading">
+                    <div>
+                        <p class="eyebrow">ЦИКЛ УЛУЧШЕНИЯ</p>
+                        <h2>Обратная связь → обучение</h2>
+                    </div>
+                    <span class="learning-note">Не запускается автоматически на каждом сообщении</span>
+                </div>
+                <div class="learning-flow">
+                    <article class="flow-node" id="flow-feedback">
+                        <strong>Feedback Manager</strong>
+                        <small>Получает оценку или исправление ответа</small>
+                    </article>
+                    <span class="flow-arrow" aria-hidden="true">→</span>
+                    <article class="flow-node" id="flow-training">
+                        <strong>Training Manager</strong>
+                        <small>Формирует улучшения из обратной связи, примеров и знаний</small>
+                    </article>
+                    <span class="flow-arrow" aria-hidden="true">→</span>
+                    <article class="flow-node">
+                        <strong>Следующие запросы</strong>
+                        <small>Используют применённые инструкции и навыки</small>
+                    </article>
+                </div>
+                <p class="architecture-note">
+                    Агенты не переписываются друг с другом напрямую: запрос маршрутизирует
+                    Coordinator. Skills выбираются автоматически по запросу; обучение
+                    не запускается после каждого ответа. Feedback, примеры и знания могут
+                    использоваться при отдельном запуске Training Manager; изменения
+                    инструкций активны только после применения (apply=True).
+                </p>
+            </section>
+        </section>
+
         <section class="page" id="page-memory">
             <div class="placeholder-card"><h2>Память</h2><p>Контекст пользователя доступен через Mem0 и локальный JSON.</p></div>
+        </section>
+        <section class="page" id="page-files">
+            <div class="file-manager-heading">
+                <div>
+                    <p class="eyebrow">ЕДИНОЕ ХРАНИЛИЩЕ</p>
+                    <h2>Мои файлы</h2>
+                    <p>Оригиналы хранятся отдельно. В Mem0 попадают только явно разрешённые важные факты.</p>
+                </div>
+                <input id="file-search" type="search" placeholder="Поиск по имени и базе знаний">
+            </div>
+            <form class="placeholder-card file-upload-form" id="file-manager-form">
+                <label class="file-field" for="file-manager-input">
+                    Выберите несколько файлов
+                    <input id="file-manager-input" type="file" multiple required
+                        accept=".pdf,.docx,.txt,.md,.csv,.xlsx,.pptx,image/*,video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo">
+                </label>
+                <label class="file-field" for="file-purpose">
+                    Хранение
+                    <select id="file-purpose">
+                        <option value="library">Сохранить в «Мои файлы»</option>
+                        <option value="knowledge">Добавить в базу знаний</option>
+                    </select>
+                </label>
+                <label class="file-field" for="file-category">
+                    Категория
+                    <input id="file-category" maxlength="64" value="general">
+                </label>
+                <label class="file-field" for="file-project">
+                    Проект (необязательно)
+                    <input id="file-project" maxlength="128">
+                </label>
+                <label class="file-field" for="file-agent">
+                    Ограничить выбранным агентом (необязательно)
+                    <select id="file-agent"></select>
+                </label>
+                <label class="file-memory-consent">
+                    <input id="file-manager-memory" type="checkbox">
+                    Разрешить извлекать важные факты в Mem0 при отдельном анализе
+                </label>
+                <button class="primary-button" id="file-upload-button" type="submit">
+                    Загрузить
+                </button>
+                <p class="file-status" id="file-manager-status" role="status"></p>
+            </form>
+            <section class="placeholder-card file-list-panel">
+                <div class="file-list-heading">
+                    <h3>Файлы и вложения чатов</h3>
+                    <button class="secondary-button" id="refresh-files" type="button">Обновить</button>
+                </div>
+                <div class="file-list" id="file-list" aria-live="polite">Загрузка файлов...</div>
+            </section>
+            <section class="placeholder-card file-analysis-panel" id="file-analysis-panel" hidden>
+                <div class="file-list-heading">
+                    <h3>Результат анализа</h3>
+                    <button class="icon-button" id="close-file-analysis" type="button" aria-label="Закрыть">×</button>
+                </div>
+                <pre id="file-analysis-result"></pre>
+            </section>
         </section>
         <section class="page" id="page-training">
             <div class="placeholder-card"><h2>Обучение</h2><p>Управление инструкциями и правилами доступно через Training Manager.</p></div>

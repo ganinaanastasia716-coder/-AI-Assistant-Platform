@@ -66,14 +66,23 @@ class KnowledgeBase:
                     continue
 
                 text = f"{record['title']}\n{record['content']}"
+                chroma_metadata = {
+                    "agent_name": str(record["agent_name"]),
+                    "category": str(record["category"]),
+                    "title": str(record["title"]),
+                }
+                for key, value in (record.get("metadata") or {}).items():
+                    if isinstance(value, (str, int, float, bool)):
+                        chroma_metadata[str(key)] = value
+                    else:
+                        chroma_metadata[str(key)] = json.dumps(
+                            value,
+                            ensure_ascii=False,
+                        )
                 self.chroma.add(
                     ids=[knowledge_id],
                     documents=[text],
-                    metadatas=[{
-                        "agent_name": str(record["agent_name"]),
-                        "category": str(record["category"]),
-                        "title": str(record["title"]),
-                    }],
+                    metadatas=[chroma_metadata],
                 )
             except Exception:
                 logger.exception(
@@ -152,14 +161,23 @@ class KnowledgeBase:
         if self.chroma is not None:
             try:
                 text = f"{title}\n{content}"
+                chroma_metadata = {
+                    "agent_name": str(agent_name),
+                    "category": str(category),
+                    "title": str(title),
+                }
+                for key, value in (metadata or {}).items():
+                    if isinstance(value, (str, int, float, bool)):
+                        chroma_metadata[str(key)] = value
+                    else:
+                        chroma_metadata[str(key)] = json.dumps(
+                            value,
+                            ensure_ascii=False,
+                        )
                 self.chroma.add(
                     ids=[str(knowledge_id)],
                     documents=[text],
-                    metadatas=[{
-                        "agent_name": str(agent_name),
-                        "category": str(category),
-                        "title": str(title),
-                    }],
+                    metadatas=[chroma_metadata],
                 )
             except Exception:
                 logger.exception(
@@ -253,13 +271,29 @@ class KnowledgeBase:
 
         return deleted
 
-    def search_knowledge(self, agent_name, query):
+    def search_knowledge(
+        self,
+        agent_name,
+        query,
+        metadata_filters=None,
+        n_results=20,
+    ):
         if self.chroma is not None:
             try:
                 where = {"agent_name": str(agent_name)}
+                if metadata_filters:
+                    where = {
+                        "$and": [
+                            where,
+                            *[
+                                {str(key): value}
+                                for key, value in metadata_filters.items()
+                            ],
+                        ],
+                    }
                 results = self.chroma.query(
                     query_texts=[query],
-                    n_results=20,
+                    n_results=max(1, int(n_results)),
                     where=where,
                     include=["metadatas", "documents", "distances"],
                 )
@@ -290,6 +324,11 @@ class KnowledgeBase:
                         "created_at": row[6],
                         "updated_at": row[7],
                     }
+                    if metadata_filters and any(
+                        item["metadata"].get(key) != value
+                        for key, value in metadata_filters.items()
+                    ):
+                        continue
                     if index < len(distances):
                         item["distance"] = distances[index]
                     output.append(item)
@@ -317,14 +356,22 @@ class KnowledgeBase:
             )).fetchall()
 
         return [
-            {
-                "id": row[0],
-                "agent_name": row[1],
-                "title": row[2],
-                "content": row[3],
-                "category": row[4]
-            }
-            for row in rows
+            item
+            for item in [
+                {
+                    "id": row[0],
+                    "agent_name": row[1],
+                    "title": row[2],
+                    "content": row[3],
+                    "category": row[4],
+                    "metadata": json.loads(row[5]),
+                }
+                for row in rows
+            ]
+            if not metadata_filters or all(
+                item["metadata"].get(key) == value
+                for key, value in metadata_filters.items()
+            )
         ]
 
 

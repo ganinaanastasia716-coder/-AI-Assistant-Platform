@@ -390,6 +390,62 @@ class SkillsManagerTests(unittest.TestCase):
             for skill_id in sales_skill_ids
         ))
 
+    def test_business_skills_are_selected_individually_for_matching_requests(self):
+        manager = SkillsManager()
+        probes = {
+            "business/idea-validation": "Проверить идею стартапа.",
+            "business/market-research": (
+                "Провести исследование рынка для бизнеса."
+            ),
+            "business/customer-discovery": (
+                "Провести customer discovery для стартапа."
+            ),
+            "business/business-model-design": (
+                "Сделай бизнес-модель для запуска стартапа."
+            ),
+            "business/unit-economics": (
+                "Рассчитать unit economics бизнеса."
+            ),
+            "business/business-plan": (
+                "Подготовить бизнес-план стартапа."
+            ),
+            "business/go-to-market-strategy": (
+                "Стратегия выхода на рынок для стартапа."
+            ),
+            "business/competitor-analysis": (
+                "Анализ конкурентов для бизнеса."
+            ),
+            "business/operations-planning": (
+                "Описать операционные процессы компании."
+            ),
+            "business/business-risk-assessment": (
+                "Оценить бизнес-риски запуска."
+            ),
+        }
+        installed = manager.list_skills(agent="business")
+        self.assertEqual(
+            {skill["id"] for skill in installed},
+            set(probes),
+        )
+
+        required_sections = (
+            "## Назначение",
+            "## Входные данные",
+            "## Алгоритм действий",
+            "## Правила принятия решений",
+            "## Примеры использования",
+            "## Ограничения и критерии качества",
+        )
+        for expected_id, request in probes.items():
+            with self.subTest(skill=expected_id):
+                selected = manager.select_for_request("business", request)
+                self.assertEqual(
+                    [skill["id"] for skill in selected],
+                    [expected_id],
+                )
+                for section in required_sections:
+                    self.assertIn(section, selected[0]["instruction"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1088,6 +1088,10 @@ async function loadChatFiles() {
     }
 }
 
+document.getElementById("chat-file-picker-button").addEventListener("click", () => {
+    document.getElementById("chat-file-input").click();
+});
+
 document.getElementById("chat-file-input").addEventListener("change", async (event) => {
     const selected = Array.from(event.target.files || []);
     if (!selected.length) return;
@@ -1117,12 +1121,37 @@ document.getElementById("chat-file-input").addEventListener("change", async (eve
         if (!response.ok) {
             const detail = typeof data.detail === "string"
                 ? data.detail
-                : (data.detail?.message || "Не удалось загрузить файлы.");
+                : (
+                    data.detail?.errors?.length
+                        ? `${data.detail.message || "Не удалось загрузить файлы"} ${data.detail.errors.map((item) => `${item.filename}: ${item.error}`).join("; ")}`
+                        : (data.detail?.message || "Не удалось загрузить файлы.")
+                );
             throw new Error(detail);
+        }
+        const attachedFiles = [];
+        for (const file of data.files || []) {
+            const attachResponse = await fetch(
+                `/api/files/${encodeURIComponent(file.id)}/attach`,
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        user_id: browserUserId,
+                        chat_id: browserChatId,
+                    }),
+                },
+            );
+            const attachData = await attachResponse.json();
+            if (!attachResponse.ok) {
+                throw new Error(
+                    attachData.detail || `Не удалось прикрепить ${file.filename}.`,
+                );
+            }
+            attachedFiles.push(attachData.file);
         }
         chatFiles = [
             ...chatFiles,
-            ...(data.files || []).filter(
+            ...attachedFiles.filter(
                 (file) => !chatFiles.some((existing) => existing.id === file.id),
             ),
         ];
@@ -1135,6 +1164,7 @@ document.getElementById("chat-file-input").addEventListener("change", async (eve
         status.textContent = issues.length
             ? `Загружено ${data.files.length}; ${issues.join("; ")}`
             : `Загружено файлов: ${data.files.length}.`;
+        event.target.value = "";
         await loadFiles();
     } catch (error) {
         status.textContent = error.message || "Ошибка загрузки файлов.";

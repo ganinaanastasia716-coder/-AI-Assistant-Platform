@@ -273,7 +273,10 @@ async def upload_files(
     if not saved_files:
         raise HTTPException(
             status_code=400,
-            detail={"message": "Файлы не загружены.", "errors": upload_errors},
+            detail={
+                "message": "Файлы не загружены.",
+                "errors": upload_errors,
+            },
         )
     return {"files": saved_files, "errors": upload_errors}
 

@@ -376,6 +376,83 @@ class CoordinatorTests(unittest.TestCase):
                     if skill["category"] != expected_skill["category"]:
                         self.assertNotIn(skill["instruction"], self.ai.last_prompt)
 
+    def test_business_agent_receives_only_matching_skill_for_ten_scenarios(self):
+        business_skills = SkillsManager().list_skills(agent="business")
+        for skill in business_skills:
+            self.skills.create_skill(
+                agent=skill["agent"],
+                category=skill["category"],
+                name=skill["name"],
+                description=skill["description"],
+                instruction=skill["instruction"],
+                keywords=skill["keywords"],
+            )
+
+        scenarios = [
+            (
+                "Проверить идею стартапа.",
+                "business/idea-validation",
+            ),
+            (
+                "Провести исследование рынка для бизнеса.",
+                "business/market-research",
+            ),
+            (
+                "Провести customer discovery для стартапа.",
+                "business/customer-discovery",
+            ),
+            (
+                "Сделай бизнес-модель для запуска стартапа.",
+                "business/business-model-design",
+            ),
+            (
+                "Рассчитать unit economics бизнеса.",
+                "business/unit-economics",
+            ),
+            (
+                "Подготовить бизнес-план стартапа.",
+                "business/business-plan",
+            ),
+            (
+                "Стратегия выхода на рынок для стартапа.",
+                "business/go-to-market-strategy",
+            ),
+            (
+                "Анализ конкурентов для бизнеса.",
+                "business/competitor-analysis",
+            ),
+            (
+                "Описать операционные процессы компании.",
+                "business/operations-planning",
+            ),
+            (
+                "Оценить бизнес-риски запуска.",
+                "business/business-risk-assessment",
+            ),
+        ]
+
+        for index, (request, expected_skill_id) in enumerate(scenarios):
+            with self.subTest(skill=expected_skill_id):
+                result = self.coordinator.process_request(
+                    request,
+                    user_id=f"business-user-{index}",
+                )
+                self.assertTrue(result["success"])
+                self.assertEqual(result["agent"], "business")
+                skills_event = next(
+                    event for event in result["trace"]
+                    if event["stage"] == "skills"
+                )
+                self.assertEqual(
+                    skills_event["skill_ids"],
+                    [expected_skill_id],
+                )
+                expected_skill = self.skills.get_skill(expected_skill_id)
+                self.assertIn(expected_skill["instruction"], self.ai.last_prompt)
+                for skill in business_skills:
+                    if skill["category"] != expected_skill["category"]:
+                        self.assertNotIn(skill["instruction"], self.ai.last_prompt)
+
     def test_logistics_agent_receives_relevant_skill_for_five_scenarios(self):
         repository_skills = SkillsManager().list_skills(agent="logistics")
         for skill in repository_skills:

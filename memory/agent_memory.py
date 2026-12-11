@@ -125,7 +125,10 @@ class AgentMemory:
 
         try:
             if self.mem0_mode == "cloud":
-                response = self.mem0.get_all(user_id=user_id)
+                response = self.mem0.get_all(
+                    filters={"user_id": user_id},
+                    page_size=limit,
+                )
             else:
                 response = self.mem0.get_all(
                     filters={"user_id": user_id},
@@ -150,7 +153,11 @@ class AgentMemory:
 
         try:
             if self.mem0_mode == "cloud":
-                response = self.mem0.search(query, user_id=user_id)
+                response = self.mem0.search(
+                    query,
+                    filters={"user_id": user_id},
+                    top_k=limit,
+                )
             else:
                 response = self.mem0.search(
                     query,

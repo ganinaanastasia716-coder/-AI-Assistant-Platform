@@ -20,7 +20,8 @@ authorized agent calls a selected tool.
 Set both values in the server environment before using the management UI:
 
 - `PLUGIN_ADMIN_TOKEN`: protects plugin creation, assignment, credentials,
-  connection controls, deletion, and call-log access.
+  connection controls, deletion, and call-log access. It must contain at least
+  32 characters and is a deployment-level shared secret, not a user account.
 - `PLUGIN_SECRET_KEY`: a Fernet key used to encrypt API keys and OAuth tokens in
   `database/plugins.sqlite3`.
 
@@ -36,6 +37,10 @@ store. Losing or changing `PLUGIN_SECRET_KEY` makes previously stored plugin
 credentials unreadable. The API never returns credential values. The UI keeps
 the admin token only in the current page and sends it in the
 `X-Plugin-Admin-Token` header.
+
+Plugin chat actions require a normal authenticated account session. The server
+derives the account identity from `Authorization: Bearer <token>`; browser-
+supplied user IDs are not accepted for plugin confirmations.
 
 ## Register and authorize
 

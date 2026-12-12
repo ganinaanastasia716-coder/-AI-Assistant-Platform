@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ассистент</title>
+<style>
+/* ===== Палитра: тёмная база, коралл и лиловый, мятный акцент ===== */
+:root{
+  --ink:#0d0b1f; --ink2:#15122e; --paper:#f6f3ff;
+  --coral:#ff7a59; --lilac:#a78bfa; --mint:#5ef2c2; --amber:#ffc857;
+  --muted:#9a95b8; --line:rgba(167,139,250,.18);
+  --grad:linear-gradient(120deg,var(--coral),var(--lilac) 55%,var(--mint));
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ink);color:var(--paper);font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+/* зерно поверх всего: тёплая фактура */
+body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:50;opacity:.05;
+  background-image:radial-gradient(#fff 1px,transparent 1px);background-size:3px 3px}
+canvas#bg{position:fixed;inset:0;z-index:0}
+main{position:relative;z-index:2}
+.wrap{max-width:1180px;margin:0 auto;padding:0 6vw}
+
+/* ===== Навигация ===== */
+nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:20;display:flex;gap:6px;align-items:center;padding:8px 8px 8px 18px;border-radius:999px;background:rgba(21,18,46,.6);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);width:min(680px,calc(100% - 24px))}
+nav .logo{font-weight:800;letter-spacing:.02em;margin-right:auto;font-size:15px}
+nav .logo i{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:999px;transition:color .3s,background .3s}
+nav a:hover{color:var(--paper);background:rgba(255,255,255,.06)}
+nav a.cta{color:var(--ink);background:var(--paper);font-weight:700}
+nav a.cta:hover{background:var(--mint)}
+.account-button{display:inline-flex;align-items:center;gap:8px;max-width:170px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.06);color:var(--paper);font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.account-button:hover{background:rgba(255,255,255,.1);border-color:var(--mint)}
+.account-button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.account-dot{width:8px;height:8px;flex:0 0 auto;border-radius:50%;background:var(--muted)}
+.account-button.signed-in .account-dot{background:var(--mint);box-shadow:0 0 10px rgba(94,242,194,.55)}
+#accountLabel{overflow:hidden;text-overflow:ellipsis}
+.account-menu{position:absolute;top:56px;right:8px;width:230px;padding:14px;border:1px solid var(--line);border-radius:18px;background:rgba(21,18,46,.96);box-shadow:0 20px 50px rgba(0,0,0,.35);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.account-menu[hidden]{display:none}
+.account-menu strong{display:block;margin-bottom:4px;font-size:14px}
+.account-menu span{display:block;overflow:hidden;color:var(--muted);font-size:12px;text-overflow:ellipsis}
+.account-menu button{width:100%;margin-top:12px;padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--paper);font:inherit;font-size:13px;cursor:pointer}
+.account-menu button:hover{border-color:var(--coral);color:var(--coral)}
+.cheb-avatar{position:relative;display:inline-flex;align-items:center;flex:0 0 auto}
+.cheb-button{position:relative;display:grid;width:42px;height:42px;padding:2px;place-items:center;overflow:hidden;border:1px solid rgba(94,242,194,.55);border-radius:50%;background:linear-gradient(135deg,rgba(167,139,250,.32),rgba(94,242,194,.22),rgba(255,122,89,.22));box-shadow:0 0 24px rgba(94,242,194,.22);cursor:pointer;transition:transform .8s var(--ease)}
+.cheb-button:hover{transform:scale(1.1) rotate(360deg)}
+.cheb-button:active{transform:scale(.95)}
+.cheb-button:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.cheb-aura{position:absolute;inset:0;background:linear-gradient(135deg,rgba(94,242,194,.24),rgba(167,139,250,.24));animation:chebAura 1.8s ease-in-out infinite}
+.cheb-svg{position:relative;z-index:1;width:82%;height:82%}
+.cheb-sparkle{position:absolute;right:-1px;bottom:-1px;z-index:2;display:grid;width:15px;height:15px;place-items:center;border-radius:50%;background:var(--mint);color:var(--ink);font-size:9px}
+.cheb-speech{position:absolute;left:50%;top:52px;width:max-content;max-width:240px;padding:9px 12px;transform:translateX(-50%);border:1px solid rgba(94,242,194,.5);border-radius:15px;background:rgba(21,18,46,.96);color:var(--mint);font-size:12px;font-weight:700;line-height:1.35;box-shadow:0 0 20px rgba(94,242,194,.25);animation:chebBounce .55s var(--ease)}
+.cheb-speech::before{content:"";position:absolute;left:50%;top:-5px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);border-left:1px solid rgba(94,242,194,.5);border-top:1px solid rgba(94,242,194,.5);background:rgba(21,18,46,.96)}
+@keyframes chebAura{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes chebBounce{from{opacity:0;transform:translateX(-50%) translateY(-8px)}to{opacity:1;transform:translateX(-50%)}}
+
+/* ===== Герой ===== */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding-top:120px;padding-bottom:60px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:13px;color:var(--mint);letter-spacing:.14em;text-transform:uppercase;margin-bottom:26px}
+.eyebrow::before{content:"";width:28px;height:2px;background:var(--mint);box-shadow:0 0 14px var(--mint)}
+h1{font-size:clamp(46px,9vw,128px);line-height:.92;margin:0;font-weight:900;letter-spacing:-.035em}
+h1 .line{display:block;overflow:hidden;padding-bottom:.06em}
+h1 .line > span{display:inline-block;transform:translateY(105%);transition:transform 1.1s var(--ease)}
+.loaded h1 .line > span{transform:none}
+h1 .line:nth-child(2) > span{transition-delay:.12s}
+h1 .line:nth-child(3) > span{transition-delay:.24s}
+.rot{display:inline-block;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900;white-space:nowrap;padding-bottom:.08em}
+.rot.flip{animation:flipIn .7s var(--ease)}
+@keyframes flipIn{from{opacity:0;transform:translateY(30px) skewY(3deg)}to{opacity:1;transform:none}}
+.sub{max-width:520px;font-size:clamp(16px,1.6vw,19px);line-height:1.6;color:var(--muted);margin:32px 0 36px;opacity:0;transform:translateY(20px);transition:all 1s var(--ease) .5s}
+.loaded .sub{opacity:1;transform:none}
+.actions{display:flex;gap:14px;flex-wrap:wrap;opacity:0;transition:opacity 1s .8s}
+.loaded .actions{opacity:1}
+.magnet{display:inline-flex;align-items:center;gap:12px;padding:18px 28px;border-radius:999px;font-weight:800;font-size:16px;text-decoration:none;border:0;cursor:pointer;transition:transform .35s var(--ease),box-shadow .35s;will-change:transform}
+.magnet.primary{background:var(--paper);color:var(--ink)}
+.magnet.primary:hover{box-shadow:0 0 0 6px rgba(94,242,194,.25),0 20px 60px rgba(94,242,194,.25)}
+.magnet.ghost{color:var(--paper);border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.magnet.ghost:hover{border-color:var(--lilac);background:rgba(167,139,250,.1)}
+.arrow{display:inline-block;transition:transform .4s var(--ease)}
+.magnet:hover .arrow{transform:translateX(6px)}
+.scroll-cue{position:absolute;bottom:34px;left:6vw;font-size:12px;letter-spacing:.2em;color:var(--muted);display:flex;align-items:center;gap:12px}
+.scroll-cue b{width:1px;height:46px;background:linear-gradient(var(--mint),transparent);animation:drip 2s infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ===== Бегущая строка ===== */
+.ticker{overflow:hidden;border-block:1px solid var(--line);background:rgba(21,18,46,.5);padding:20px 0;position:relative;z-index:2}
+.ticker-track{display:flex;gap:56px;width:max-content;animation:tick 48s linear infinite}
+.ticker span{font-size:clamp(22px,3vw,34px);font-weight:800;color:transparent;-webkit-text-stroke:1px rgba(246,243,255,.45);white-space:nowrap}
+.ticker span:nth-child(3n+1){-webkit-text-stroke:0;color:var(--amber)}
+.ticker span:nth-child(3n+2){-webkit-text-stroke:0;color:var(--mint)}
+@keyframes tick{to{transform:translateX(-50%)}}
+
+/* ===== Секции ===== */
+section.block{padding:130px 0;position:relative}
+.label{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--lilac);margin-bottom:18px}
+h2{font-size:clamp(34px,5.4vw,70px);line-height:1;margin:0 0 20px;font-weight:850;letter-spacing:-.025em}
+p.lead{font-size:clamp(16px,1.5vw,19px);color:var(--muted);line-height:1.65;max-width:600px;margin:0}
+.reveal{opacity:0;transform:translateY(50px);transition:opacity 1.1s var(--ease),transform 1.1s var(--ease);transition-delay:var(--d,0s)}
+.reveal.in{opacity:1;transform:none}
+
+/* ===== Пайплайн: прогресс по прокрутке ===== */
+.pipe{position:relative;display:grid;grid-template-columns:1fr 1.2fr;gap:70px;align-items:start}
+.pipe-side{position:sticky;top:130px}
+.bar{height:6px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:34px}
+.bar i{display:block;height:100%;width:0;background:var(--grad);border-radius:6px;box-shadow:0 0 18px var(--lilac)}
+.steps{display:flex;flex-direction:column;gap:26px}
+.step{padding:30px;border-radius:26px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.035),rgba(255,255,255,.01));transition:all .6s var(--ease);opacity:.35;transform:scale(.98)}
+.step.active{opacity:1;transform:none;border-color:rgba(94,242,194,.45);box-shadow:0 30px 80px rgba(94,242,194,.08)}
+.step .num{font-size:14px;font-weight:800;color:var(--amber);margin-bottom:12px}
+.step h3{margin:0 0 8px;font-size:26px;letter-spacing:-.01em}
+.step p{margin:0;color:var(--muted);line-height:1.6}
+
+/* ===== Сетка агентов (бенто) ===== */
+.bento{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:118px;gap:14px;margin-top:50px}
+.tile{position:relative;border-radius:22px;padding:18px;background:var(--ink2);border:1px solid var(--line);overflow:hidden;transition:transform .5s var(--ease),border-color .4s;cursor:pointer}
+.tile:hover{transform:translateY(-6px) rotate(-.4deg);border-color:var(--lilac)}
+.tile.big{grid-column:span 2;grid-row:span 2}
+.tile.wide{grid-column:span 2}
+.tile .nm{font-weight:800;font-size:16px}
+.tile .rl{font-size:13px;color:var(--muted);margin-top:4px}
+.tile .st{position:absolute;right:16px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--c,#555);box-shadow:0 0 0 0 var(--c);animation:pulse 2.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 60%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+.tile .glyph{position:absolute;right:-10px;bottom:-16px;font-size:88px;opacity:.12;transition:transform .6s var(--ease)}
+.tile:hover .glyph{transform:rotate(-12deg) scale(1.1)}
+.tile .task{position:absolute;left:18px;bottom:16px;font-size:12px;color:var(--amber);opacity:0;transform:translateY(8px);transition:all .5s var(--ease)}
+.tile.busy .task{opacity:1;transform:none}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:26px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
+
+/* ===== Голос и композер ===== */
+.voice{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.composer{zoom:.5;background:var(--ink2);border:1px solid var(--line);border-radius:30px;padding:28px;position:relative;overflow:hidden}
+.composer::before{content:"";position:absolute;width:340px;height:340px;right:-120px;top:-120px;border-radius:50%;background:radial-gradient(circle,rgba(255,122,89,.25),transparent 70%);pointer-events:none}
+#wave{width:100%;height:110px;display:block}
+textarea{width:100%;min-height:110px;margin-top:14px;background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px;font:inherit;font-size:17px;line-height:1.5;resize:none;transition:border-color .3s,box-shadow .3s}
+textarea:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 4px rgba(94,242,194,.12)}
+.ctrl{display:flex;gap:12px;margin-top:16px;align-items:center;flex-wrap:wrap}
+#mic{width:25px;height:25px;border-radius:50%;border:1px solid rgba(94,242,194,.35);background:radial-gradient(circle at 30% 25%,rgba(94,242,194,.28),rgba(167,139,250,.18) 70%);color:var(--mint);display:grid;place-items:center;cursor:pointer;flex:none;box-shadow:0 0 0 0 rgba(94,242,194,.0);transition:transform .3s var(--ease),border-color .3s,box-shadow .3s,background .3s}
+#mic svg{width:10px;height:10px;transition:transform .3s var(--ease)}
+#mic:hover{transform:scale(1.07);border-color:var(--mint);box-shadow:0 0 22px rgba(94,242,194,.35)}
+#mic .stop{display:none}
+#mic.on{background:var(--mint);color:var(--ink);border-color:var(--mint);animation:micRing 1.6s infinite}
+#mic.on .mic-ic{display:none}
+#mic.on .stop{display:block}
+@keyframes micRing{0%{box-shadow:0 0 0 0 rgba(94,242,194,.55)}100%{box-shadow:0 0 0 14px rgba(94,242,194,0)}}
+#hint{font-size:13px;color:var(--muted);flex:1;min-width:160px}
+#send{padding:16px 24px;border-radius:999px;border:0;background:var(--mint);color:var(--ink);font-weight:800;cursor:pointer;transition:transform .3s var(--ease),opacity .3s}
+#send:disabled{opacity:.35;cursor:default}
+#send:not(:disabled):hover{transform:translateY(-3px)}
+.feed{display:flex;flex-direction:column;gap:12px;max-height:340px;overflow:auto;padding-right:4px}
+.feed-item{background:linear-gradient(120deg,rgba(255,122,89,.12),rgba(167,139,250,.1));border:1px solid var(--line);border-radius:20px;padding:16px 18px;animation:slideIn .7s var(--ease)}
+@keyframes slideIn{from{opacity:0;transform:translateX(30px) scale(.97)}to{opacity:1;transform:none}}
+.feed-item .m{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+.feed-item .t{font-size:16px;line-height:1.5}
+.feed-item .s{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;color:var(--ink);background:var(--amber);padding:4px 10px;border-radius:999px}
+.feed-empty{color:var(--muted);font-size:15px;padding:30px 10px;border:1px dashed var(--line);border-radius:20px;text-align:center}
+
+/* ===== Финал ===== */
+.final{text-align:center;padding:160px 0 120px}
+.final h2{font-size:clamp(44px,8vw,110px);letter-spacing:-.04em}
+.final h2 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+footer{padding:40px 0 60px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+/* ===== Адаптив ===== */
+@media (max-width:860px){
+  .pipe,.voice{grid-template-columns:1fr;gap:40px}
+  .pipe-side{position:static}
+  .bento{grid-template-columns:repeat(2,1fr);grid-auto-rows:110px}
+  .tile.big{grid-column:span 2;grid-row:span 1}
+  nav a:not(.cta){display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .reveal,.sub,.actions{opacity:1;transform:none}
+  h1 .line > span{transform:none}
+}
+#coordNote{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:19;font-size:13px;color:#f6f3ff;background:rgba(15,12,34,.7);border:1px solid rgba(167,139,250,.25);padding:8px 16px;border-radius:999px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transition:opacity .6s;pointer-events:none;white-space:nowrap}
+#coordNote.show{opacity:1}
+#agentView{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .6s ease;background:linear-gradient(transparent 25%,rgba(7,6,15,.7) 75%)}
+#agentView.open{opacity:1;pointer-events:auto}
+.av-card{width:min(480px,calc(100% - 28px));margin-bottom:26px;background:rgba(21,18,46,.86);border:1px solid var(--line);border-radius:26px;padding:22px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transform:translateY(30px);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+#agentView.open .av-card{transform:none}
+.av-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.av-close{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:7px 14px;cursor:pointer;font-size:13px}
+.av-close:hover{color:var(--paper);border-color:var(--mint)}
+.av-tag{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--lilac)}
+#avName{font-size:30px;margin:4px 0 4px;font-weight:850;letter-spacing:-.02em}
+#avRole{margin:0 0 12px;color:var(--muted);font-size:15px}
+#avStatus{display:inline-block;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;color:var(--ink);margin-bottom:14px}
+#avText{width:100%;min-height:90px;background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;font:inherit;font-size:15px;resize:none}
+#avText:focus{outline:none;border-color:var(--mint)}
+#avSend{margin-top:10px;width:100%;padding:13px;border-radius:999px;border:0;background:var(--mint);color:var(--ink);font-weight:800;font-size:15px;cursor:pointer}
+#avSend:disabled{opacity:.35;cursor:default}
+#avLog{margin-top:14px;display:flex;flex-direction:column;gap:8px;max-height:150px;overflow:auto}
+#avLog div{font-size:13px;color:var(--muted);background:rgba(255,255,255,.04);border-radius:12px;padding:9px 12px;line-height:1.45}
+#avLog b{color:var(--paper);font-weight:600}
+.composer #mic{zoom:3}
+.composer textarea{zoom:2.2}
+.composer #hint{zoom:2}
+.feed-item .ans{margin-top:10px;font-size:14px;line-height:1.5;color:var(--muted);white-space:pre-wrap}
+.auto-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:30px}
+.auto-form textarea{grid-column:1 / -1;min-height:90px;background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;font:inherit;font-size:15px;resize:vertical}
+.auto-form select,.auto-form input[type=text],.auto-form input:not([type]){background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;font-size:14px}
+.auto-form input[type=checkbox]{accent-color:#5ef2c2;width:18px;height:18px}
+.auto-tg{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}
+#autoCreate{grid-column:1 / -1;padding:14px;border-radius:999px;border:0;background:var(--mint);color:var(--ink);font-weight:800;font-size:15px;cursor:pointer}
+#autoCreate:disabled{opacity:.4;cursor:default}
+#autoStatus{grid-column:1 / -1;font-size:13px;color:var(--muted);min-height:18px}
+.auto-list{display:flex;flex-direction:column;gap:12px;margin-top:26px}
+.auto-item{background:var(--ink2);border:1px solid var(--line);border-radius:20px;padding:16px 18px}
+.auto-item .h{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted);margin-bottom:6px}
+.auto-item .p{font-size:15px;line-height:1.5}
+.auto-item .btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.auto-item button{background:transparent;border:1px solid var(--line);color:var(--paper);border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer}
+.auto-item button:hover{border-color:var(--mint)}
+@media (max-width:860px){.auto-form{grid-template-columns:1fr}}
+#authGate{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(7,6,15,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#authGate[hidden]{display:none}
+.auth-card{width:min(360px,calc(100% - 32px));background:var(--ink2);border:1px solid var(--line);border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:12px}
+.auth-card h2{margin:0 0 4px;font-size:24px}
+.auth-card input{background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:14px;padding:13px 14px;font:inherit;font-size:15px}
+.auth-card input:focus{outline:none;border-color:var(--mint)}
+.auth-card .primary{padding:14px;border-radius:999px;border:0;background:var(--mint);color:var(--ink);font-weight:800;font-size:15px;cursor:pointer}
+.auth-card .link{background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;padding:4px}
+.auth-card #authError{margin:0;font-size:13px;color:var(--coral);min-height:16px}
+.logout-btn{margin-top:14px;background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer}
+.logout-btn:hover{color:var(--paper);border-color:var(--mint)}
+.cc-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.cc-links a{color:var(--paper);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:14px}
+.cc-links a:hover{border-color:var(--mint)}
+.vault-form{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:center;margin-top:26px}
+.vault-form input[type=file]{color:var(--muted);font-size:14px}
+.vault-form select{background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;font-size:14px}
+.vault-form button{padding:12px 20px;border-radius:999px;border:0;background:var(--mint);color:var(--ink);font-weight:800;cursor:pointer}
+.vault-form button:disabled{opacity:.4;cursor:default}
+#vaultStatus{grid-column:1 / -1;font-size:13px;color:var(--muted);min-height:18px}
+.vault-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:20px}
+.vault-item{background:var(--ink2);border:1px solid var(--line);border-radius:18px;padding:14px}
+.vault-item .n{font-size:14px;font-weight:700;word-break:break-word}
+.vault-item .meta{font-size:12px;color:var(--muted);margin-top:4px}
+.vault-item .btns{display:flex;gap:8px;margin-top:10px}
+.vault-item button{background:transparent;border:1px solid var(--line);color:var(--paper);border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer}
+.vault-item button:hover{border-color:var(--mint)}
+@media (max-width:860px){.vault-form{grid-template-columns:1fr}}
+#feed{display:none!important}
+.chat-shell{display:grid;grid-template-columns:270px 1fr;height:min(72vh,660px);border:1px solid var(--line);border-radius:24px;overflow:hidden;background:var(--ink2);margin-top:26px}
+.chat-side{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.chat-side .new{margin:12px;padding:11px;border-radius:999px;border:0;background:var(--mint);color:var(--ink);font-weight:800;cursor:pointer}
+#chatList{overflow:auto;flex:1}
+.chat-item{padding:12px 14px;border-top:1px solid var(--line);cursor:pointer}
+.chat-item:hover{background:rgba(255,255,255,.03)}
+.chat-item.on{background:rgba(94,242,194,.09)}
+.chat-item .ct{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-item .cm{font-size:12px;color:var(--muted);margin-top:3px}
+.chat-main{display:flex;flex-direction:column;min-height:0;min-width:0}
+.chat-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+#chatTitle{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chatAgent{background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px}
+.chat-msgs{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:80%;padding:12px 15px;border-radius:18px;font-size:15px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.msg.me{align-self:flex-end;background:rgba(167,139,250,.2)}
+.msg.ag{align-self:flex-start;background:#0a0920;border:1px solid var(--line)}
+.msg .t{font-size:11px;color:var(--muted);margin-top:6px}
+.chat-input{display:flex;gap:10px;padding:12px;border-top:1px solid var(--line);align-items:flex-end}
+.chat-input textarea{flex:1;min-height:52px;max-height:160px;background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font:inherit;font-size:15px;resize:vertical}
+.chat-input button{padding:13px 20px;border-radius:999px;border:0;background:var(--mint);color:var(--ink);font-weight:800;cursor:pointer}
+@media (max-width:760px){.chat-shell{grid-template-columns:1fr;height:auto}.chat-side{max-height:200px;border-right:0;border-bottom:1px solid var(--line)}.msg{max-width:92%}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="authGate" hidden>
+  <form class="auth-card" id="authForm">
+    <h2 id="authTitle">Вход</h2>
+    <input type="email" id="authEmail" placeholder="Почта" required autocomplete="email">
+    <input type="password" id="authPass" placeholder="Пароль (от 6 символов)" required minlength="6" autocomplete="current-password">
+    <button class="primary" type="submit" id="authSubmit">Войти</button>
+    <button class="link" type="button" id="authToggle">Нет аккаунта? Регистрация</button>
+    <p id="authError" role="alert"></p>
+  </form>
+</div>
+<div id="coordNote"></div>
+<div id="agentView">
+  <div class="av-card">
+    <div class="av-top"><span class="av-tag">Агент</span><button class="av-close" id="avClose">← к системе</button></div>
+    <h2 id="avName"></h2>
+    <p id="avRole"></p>
+    <span id="avStatus"></span>
+    <textarea id="avText" placeholder="Опишите задачу для этого агента"></textarea>
+    <button id="avSend" disabled>Отправить агенту</button>
+    <div id="avLog"></div>
+  </div>
+</div>
+
+
+<nav>
+  <div class="cheb-avatar">
+    <div class="cheb-speech" id="chebSpeech" role="status" hidden></div>
+    <button class="cheb-button" id="chebButton" type="button"
+      aria-label="Позвать Чебурашку" title="Чебурашка — интерактивный аватар">
+      <span class="cheb-aura" aria-hidden="true"></span>
+      <svg class="cheb-svg" viewBox="0 0 100 100" fill="none"
+        xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="22" cy="48" r="18" fill="#5ef2c2" fill-opacity=".8" stroke="#5ef2c2" stroke-width="2"/>
+        <circle cx="78" cy="48" r="18" fill="#5ef2c2" fill-opacity=".8" stroke="#5ef2c2" stroke-width="2"/>
+        <circle cx="22" cy="48" r="10" fill="#a78bfa" fill-opacity=".5"/>
+        <circle cx="78" cy="48" r="10" fill="#a78bfa" fill-opacity=".5"/>
+        <path d="M35 32C35 22 65 22 65 32V62C65 72 35 72 35 62V32Z" fill="#5ef2c2"/>
+        <circle cx="50" cy="52" r="16" fill="#ff7a59" fill-opacity=".85"/>
+        <ellipse cx="44" cy="50" rx="3.5" ry="4.5" fill="#0d0b1f"/>
+        <ellipse cx="56" cy="50" rx="3.5" ry="4.5" fill="#0d0b1f"/>
+        <path d="M46 58C48 60 52 60 54 58" stroke="#0d0b1f" stroke-width="2" stroke-linecap="round"/>
+        <polygon points="50,14 46,24 54,24" fill="#ffc857"/>
+      </svg>
+      <span class="cheb-sparkle" aria-hidden="true">✦</span>
+    </button>
+  </div>
+  <div class="logo"><i></i></div>
+  <a href="#pipeline">Как работает</a>
+  <a href="#team">Команда</a>
+  <a href="#voice">Голос</a>
+  <a class="cta" href="#voice">Дать задачу</a>
+  <button class="account-button" id="accountButton" type="button"
+    aria-haspopup="menu" aria-expanded="false">
+    <span class="account-dot" aria-hidden="true"></span>
+    <span id="accountLabel">Аккаунт</span>
+  </button>
+  <div class="account-menu" id="accountMenu" role="menu" hidden>
+    <strong id="accountName">Аккаунт</strong>
+    <span id="accountEmail">Войдите в аккаунт</span>
+    <button id="accountLogout" type="button" role="menuitem">Выйти из аккаунта</button>
+  </div>
+</nav>
+
+<main>
+  <!-- ===== Герой ===== -->
+  <section class="hero wrap" id="top">
+    
+    <h1>
+      <span class="line"><span>Скажите «надо».</span></span>
+      <span class="line"><span>Команда <span class="rot" id="rot">ищет</span></span></span>
+      <span class="line"><span>Остальное — на нас.</span></span>
+    </h1>
+    <div class="actions">
+      <a class="magnet primary" href="#voice">Дать задачу голосом <span class="arrow">→</span></a>
+      <a class="magnet ghost" href="#pipeline">Посмотреть процесс</a>
+    </div>
+    <div class="scroll-cue">ПРОКРУТИТЕ<b></b></div>
+  </section>
+
+  <!-- ===== Бегущая строка ===== -->
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track" id="tickerTrack"></div>
+  </div>
+
+  <!-- ===== Пайплайн ===== -->
+  <section class="block wrap" id="pipeline">
+    <div class="pipe">
+      <div class="pipe-side reveal">
+        <div class="label">Процесс</div>
+        <h2>От слова до результата</h2>
+        <p class="lead">Каждый шаг виден сразу: кто работает, кто ждёт, где нужна ваша рука. Прокрутите, чтобы пройти весь путь.</p>
+        <div class="bar"><i id="barFill"></i></div>
+      </div>
+      <div class="steps">
+        <div class="step reveal" data-step>
+          <div class="num">01 · ПРИНЯТЬ</div>
+          <h3>Задача в одну фразу</h3>
+          <p>Скажите или напишите, что нужно. Помощник переспросит, если чего-то не хватает.</p>
+        </div>
+        <div class="step reveal" data-step>
+          <div class="num">02 · РАСПРЕДЕЛИТЬ</div>
+          <h3>Координатор выбирает команду</h3>
+          <p>По роли и загрузке он отправляет части работы нужным агентам, и вы видите каждый запрос в пути.</p>
+        </div>
+        <div class="step reveal" data-step>
+          <div class="num">03 · ПРОВЕРИТЬ</div>
+          <h3>Результат с меткой</h3>
+          <p>Каждый ответ помечен: готово, нужна проверка или ошибка. Публикуете только то, что одобрили.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Команда: бенто ===== -->
+  <section class="block wrap" id="team">
+    <div class="label reveal">Команда</div>
+    <h2 class="reveal" style="--d:.1s">Одиннадцать агентов.<br>Одна картина.</h2>
+    <p class="lead reveal" style="--d:.2s">Нажмите на плитку, чтобы отправить ей тестовую задачу. Статусы обновляются сами.</p>
+    <div class="bento" id="bento"></div>
+    <div class="legend reveal">
+      <span><i style="background:#5ef2c2"></i>готово</span>
+      <span><i style="background:#a78bfa"></i>работает</span>
+      <span><i style="background:#ffc857"></i>ждёт проверки</span>
+      <span><i style="background:#ff7a59"></i>ошибка</span>
+      <span><i style="background:#3a3560"></i>ожидает</span>
+    </div>
+  </section>
+
+  <!-- ===== Голос ===== -->
+  <section class="block wrap" id="voice">
+    <div class="voice">
+      <div class="reveal">
+        <div class="label">Голосовой ввод</div>
+        <h2>Говорите — <br>задача сама оформится</h2>
+        <p class="lead">Нажмите микрофон, опишите задачу по-русски. Текст появится сразу, его можно поправить, а потом отправить в очередь координатора.</p>
+      </div>
+      <div class="composer reveal" style="--d:.15s">
+        <canvas id="wave"></canvas>
+        <textarea id="text" placeholder="Например: найти три похожих экспоната и описать их для карточки"></textarea>
+        <div class="ctrl">
+          <button id="mic" aria-label="Голосовой ввод"><svg class="mic-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><svg class="stop" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2.5"/></svg></button>
+          <div id="hint">Нажмите микрофон и говорите</div>
+          <button id="send" disabled>Отправить</button>
+        </div>
+        <div class="feed" id="feed" style="margin-top:20px"><div class="feed-empty" id="empty">Задачи появятся здесь</div></div>
+      </div>
+    </div>
+  </section>
+
+<!-- ===== Чаты с агентами ===== -->
+  <section class="block wrap" id="chats">
+    <div class="label reveal">Переписка</div>
+    <h2 class="reveal">Чаты с агентами</h2>
+    <p class="lead reveal">Каждая новая задача открывает отдельный чат. Ответы агентов видны целиком, можно продолжить переписку в том же чате.</p>
+    <div class="chat-shell reveal">
+      <aside class="chat-side">
+        <button class="new" id="newChatBtn" type="button">+ Новый чат</button>
+        <div id="chatList"></div>
+      </aside>
+      <div class="chat-main">
+        <div class="chat-head">
+          <span id="chatTitle">Выберите чат или начните новый</span>
+          <select id="chatAgent" aria-label="Агент"></select>
+        </div>
+        <div class="chat-msgs" id="chatMsgs"></div>
+        <form class="chat-input" id="chatForm" onsubmit="return false">
+          <textarea id="chatText" placeholder="Напишите ответ агенту в этом чате" rows="1"></textarea>
+          <button type="submit" id="chatSend">Отправить</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Центр управления: документы и фото ===== -->
+  <section class="block wrap" id="control">
+    <div class="label reveal">Центр управления</div>
+    <h2 class="reveal">Документы и фото</h2>
+    <p class="lead reveal">Храните здесь то, что нужно для задач: скан паспорта, фото билетов, договоры. Файлы доступны только вашему аккаунту.</p>
+    <div class="cc-links reveal">
+      <a href="#team">Агенты</a>
+      <a href="#auto">Расписания</a>
+      <a href="/control">Агенты, навыки и плагины</a>
+    </div>
+    <form class="vault-form reveal" id="vaultForm" onsubmit="return false">
+      <input type="file" id="vaultFile" multiple accept="image/*,.pdf,.doc,.docx,.txt,.xlsx,.csv" aria-label="Файлы">
+      <select id="vaultCat" aria-label="Категория">
+        <option>Документы</option>
+        <option>Фото</option>
+        <option>Билеты</option>
+        <option>Другое</option>
+      </select>
+      <button type="button" id="vaultUpload">Загрузить</button>
+      <span id="vaultStatus" role="status"></span>
+    </form>
+    <div class="vault-grid" id="vaultList"></div>
+  </section>
+
+<!-- ===== Расписание агентов ===== -->
+  <section class="block wrap" id="auto">
+    <div class="label reveal">Работают сами</div>
+    <h2 class="reveal">Расписание агентов</h2>
+    <p class="lead reveal">Агент выполнит задание по расписанию, сохранит отчёт в ленте и при желании пришлёт его в Telegram.</p>
+    <form class="auto-form reveal" id="autoForm" onsubmit="return false">
+      <select id="autoAgent" aria-label="Агент"></select>
+      <select id="autoEvery" aria-label="Периодичность">
+        <option value="60">каждый час</option>
+        <option value="180">каждые 3 часа</option>
+        <option value="1440" selected>раз в день</option>
+        <option value="10080">раз в неделю</option>
+      </select>
+      <textarea id="autoPrompt" placeholder="Что сделать, например: собрать 3 идеи для продаж на эту неделю"></textarea>
+      <label class="auto-tg"><input type="checkbox" id="autoTg"> Присылать отчёт в Telegram</label>
+      <input type="text" id="autoChat" placeholder="chat_id (если не задан в .env)" aria-label="chat_id Telegram">
+      <button id="autoCreate" type="button">Запустить расписание</button>
+      <span id="autoStatus" role="status"></span>
+    </form>
+    <button class="logout-btn" id="tgTest" type="button">Проверить Telegram</button>
+    <button class="logout-btn" id="logoutBtn" type="button">Выйти из аккаунта</button>
+    <div class="auto-list" id="autoList"></div>
+  </section>
+
+  <!-- ===== Финал ===== -->
+  <section class="final wrap">
+    <h2 class="reveal">Начнём с <em>одной задачи</em></h2>
+    <p class="lead reveal" style="margin:24px auto 36px;text-align:center">Неважно, большой проект или мелкая правка. Помощник разберётся, кому что отдать.</p>
+    <a class="magnet primary reveal" href="#voice">Дать первую задачу <span class="arrow">→</span></a>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span></span>
+    <span>Имя и тексты заменяются в начале файла</span>
+  </div>
+</footer>
+
+<script>
+// ===== Настройки: замените на свои =====
+const ASSISTANT_NAME = 'Помощник';
+const AGENTS = [
+  {key:'business',        name:'Бизнес',       role:'Бизнес-идеи и стратегия',         c:'#a78bfa', big:true, g:'◆'},
+  {key:'education',       name:'Образование',  role:'Обучение и подготовка',           c:'#5ef2c2', g:'✎'},
+  {key:'finance',         name:'Финансы',      role:'Бюджет и финансовое планирование', c:'#ffc857', wide:true, g:'₽'},
+  {key:'fitness_coach',   name:'Фитнес',       role:'Планы тренировок',                c:'#ff7a59', g:'◉'},
+  {key:'health',          name:'Здоровье',     role:'Здоровый образ жизни',            c:'#5ef2c2', g:'♥'},
+  {key:'job',             name:'Работа',       role:'Вакансии и карьера',              c:'#a78bfa', g:'⌕'},
+  {key:'life',            name:'Жизнь',        role:'Цели и личная эффективность',     c:'#ffc857', g:'✓'},
+  {key:'logistics',       name:'Логистика',    role:'Доставка и перевозки',            c:'#ff7a59', g:'▤'},
+  {key:'product_manager', name:'Продукт',      role:'Продуктовая стратегия',           c:'#a78bfa', g:'◎'},
+  {key:'sales',           name:'Продажи',      role:'Продажи и поиск клиентов',        c:'#5ef2c2', g:'▲'},
+  {key:'travel',          name:'Путешествия',  role:'Поездки, маршруты и билеты',      c:'#ffc857', g:'✈'}
+];
+const STATES = {
+  done:  {c:'#5ef2c2', t:'готово'},
+  work:  {c:'#a78bfa', t:'работает'},
+  review:{c:'#ffc857', t:'ждёт проверки'},
+  error: {c:'#ff7a59', t:'ошибка'},
+  idle:  {c:'#3a3560', t:'ожидает'}
+};
+const TASK_SAMPLES = ['подобрать описание для карточки','проверить цену по каталогу','перевести подпись на английский','собрать сводку за неделю','найти ошибки в тексте'];
+
+// ===== Фон: космос — координатор, 11 разных планет-агентов, выбор и приближение =====
+const bg = document.getElementById('bg');
+const ctx = bg.getContext('2d');
+const noteEl = document.getElementById('coordNote');
+
+let W, H, DPR = Math.min(devicePixelRatio || 1, 2);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mouse = {x:0, y:0};
+let camX = 0, camY = 0, tSpace = 0;
+let stars = [], planets = [], pulses = [], comets = [], nebula = [];
+let lastPulseSpawn = 0;
+const cam = {fx:0, fy:0, S:1, tfx:0, tfy:0, tS:1};
+const scroll = {x:0, t:0, max:0};
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function scrollToPlanet(k){
+  const N = AGENTS.length;
+  k = clamp(k, 0, N-1);
+  scroll.t = clamp((k+1)*spacing - W*.25, 0, scroll.max);
+  syncRange();
+}
+function currentPlanetIndex(){
+  return clamp(Math.round((scroll.t + W*.25)/spacing) - 1, 0, AGENTS.length-1);
+}
+function syncRange(){
+  const range = document.getElementById('gRange');
+  if (range && scroll.max > 0) range.value = (scroll.t/scroll.max*100).toFixed(1);
+  const lbl = document.getElementById('gLabel');
+  if (lbl) lbl.textContent = AGENTS[currentPlanetIndex()].name;
+}
+
+// 11 разных миров: тип поверхности и три опорных цвета (тёмный, средний, светлый)
+const WORLDS = [
+  {kind:'bands',   c:['#2e1a10','#c46a2b','#ffd08a'], ring:true},   // оранжевый газовый гигант
+  {kind:'ice',     c:['#3d7fa8','#a9e2ff','#ffffff']},               // ледяной мир
+  {kind:'craters', c:['#2e2e3a','#7d7a8c','#d6d3e0']},               // серый скалистый
+  {kind:'lava',    c:['#1a0606','#8a2412','#ff9a2a']},               // вулканический
+  {kind:'ocean',   c:['#0b2a5c','#1f7fd0','#9fe8ff']},               // океан с облаками
+  {kind:'dust',    c:['#4a2110','#b9703f','#f3c79a']},               // пустынный, пыль
+  {kind:'bands',   c:['#24143f','#7c55d6','#e0cfff'], ring:true},   // лиловый гигант
+  {kind:'toxic',   c:['#053a31','#1ea88a','#c4fff0']},               // мятный токсичный
+  {kind:'craters', c:['#3f2436','#a8738f','#f2d4e0']},               // розовая луна
+  {kind:'ice',     c:['#2a2466','#7f73c9','#e6e0ff']},               // фиолетовый лёд
+  {kind:'bands',   c:['#3d2e08','#d6b24a','#fff4c2']}                // песочный гигант
+];
+
+// ---------- Шум ----------
+function hash3(x,y,z){
+  let h = (x*374761393 + y*668265263 + z*1442695041) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+function vnoise(x,y,z){
+  const xi=Math.floor(x), yi=Math.floor(y), zi=Math.floor(z);
+  const xf=x-xi, yf=y-yi, zf=z-zi;
+  const u=xf*xf*(3-2*xf), v=yf*yf*(3-2*yf), w=zf*zf*(3-2*zf);
+  const L=(a,b,t)=>a+(b-a)*t;
+  return L(L(L(hash3(xi,yi,zi),hash3(xi+1,yi,zi),u), L(hash3(xi,yi+1,zi),hash3(xi+1,yi+1,zi),u), v),
+           L(L(hash3(xi,yi,zi+1),hash3(xi+1,yi,zi+1),u), L(hash3(xi,yi+1,zi+1),hash3(xi+1,yi+1,zi+1),u), v), w);
+}
+function fbm(x,y,z){
+  let s=0, a=.5, f=1;
+  for (let o=0;o<4;o++){ s += a*vnoise(x*f,y*f,z*f); f*=2.03; a*=.5; }
+  return s;
+}
+function hexRgb(h){ const n=parseInt(h.slice(1),16); return [(n>>16)&255,(n>>8)&255,n&255]; }
+
+// ---------- Текстура планеты по типу ----------
+function makeTexture(world){
+  const TW = 256, TH = 128;
+  const cv = document.createElement('canvas'); cv.width = TW; cv.height = TH;
+  const g = cv.getContext('2d');
+  const img = g.createImageData(TW, TH);
+  const stops = world.c.map(hexRgb);
+  const seed = Math.random()*100;
+  const colorAt = t => {
+    t = Math.min(1, Math.max(0, t));
+    const [a,b,c] = stops;
+    const k = t < .5 ? t*2 : (t-.5)*2;
+    const from = t < .5 ? a : b, to = t < .5 ? b : c;
+    return [0,1,2].map(i => from[i] + (to[i]-from[i])*k);
+  };
+  for (let y=0;y<TH;y++){
+    const v = y/TH;
+    for (let x=0;x<TW;x++){
+      const th = x/TW*Math.PI*2, nx = Math.cos(th), ny = Math.sin(th);
+      let t;
+      switch (world.kind){
+        case 'bands': {
+          const band = Math.sin((v-.5)*Math.PI*(8+seed%5) + fbm(nx*1.2+seed, ny*1.2, v*3)*3);
+          t = .5 + .3*band + .15*(fbm(nx*2.5+seed, ny*2.5, v*5)-.5);
+          break; }
+        case 'ice': {
+          const n = fbm(nx*2+seed, ny*2, v*4);
+          const crack = Math.abs(fbm(nx*5+seed, ny*5, v*9) - .5);
+          t = .55 + .3*(n-.5) + (crack < .02 ? -.35 : 0);
+          break; }
+        case 'craters': {
+          const n = fbm(nx*2+seed, ny*2, v*4);
+          const c = fbm(nx*7+seed, ny*7, v*12);
+          t = .35 + .5*n - (c > .64 ? .3 : 0);
+          break; }
+        case 'lava': {
+          const n = fbm(nx*2.5+seed, ny*2.5, v*5);
+          const crack = Math.abs(n - .5);
+          t = crack < .05 ? .95 : .15 + .3*n;
+          break; }
+        case 'ocean': {
+          const cloud = fbm(nx*3+seed, ny*3, v*6);
+          t = .35 + (cloud > .55 ? .45 : .1*cloud);
+          break; }
+        case 'dust': {
+          const n = fbm(nx*3+seed, ny*3, v*6);
+          t = .4 + .45*n + .1*Math.sin(v*60 + n*6);
+          break; }
+        case 'toxic': {
+          const band = Math.sin((v-.5)*Math.PI*6 + fbm(nx*2+seed, ny*2, v*4)*4);
+          t = .5 + .28*band + .2*(fbm(nx*3+seed, ny*3, v*6)-.5);
+          break; }
+        default: t = .5;
+      }
+      const pole = 1 - Math.pow(Math.abs(v-.5)*2, 3)*.2;
+      const col = colorAt(t);
+      const idx = (y*TW + x)*4;
+      img.data[idx]=col[0]*pole; img.data[idx+1]=col[1]*pole; img.data[idx+2]=col[2]*pole; img.data[idx+3]=255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return cv;
+}
+
+// ---------- Звёзды ----------
+function makeStar(){
+  const r = Math.random();
+  const tints = [[255,255,255],[255,244,232],[225,236,255],[255,220,200],[210,255,240]];
+  return {
+    x: Math.random()*W, y: Math.random()*H,
+    s: .25 + Math.pow(r,5)*2.4,
+    b: .35 + Math.random()*.65,
+    tw: Math.random()*Math.PI*2,
+    sp: .2 + Math.random()*.6,
+    drift: .002 + Math.random()*.01,
+    tint: tints[Math.floor(Math.random()*tints.length)],
+    depth: .3 + Math.random()*.7
+  };
+}
+function makeNebula(){
+  const cols = ['255,122,89','167,139,250','94,242,194'];
+  return cols.map((c,i) => ({x: Math.random()*W, y: Math.random()*H, r: Math.max(W,H)*(.35+Math.random()*.25), c, ph: Math.random()*6, sp: .03+Math.random()*.03}));
+}
+
+// ---------- Планеты ----------
+let spacing = 400;
+function makePlanets(){
+  const N = AGENTS.length;
+  const m = Math.min(W,H);
+  spacing = Math.max(W*.42, 300);
+  return AGENTS.map((agent, i) => {
+    const world = WORLDS[i % WORLDS.length];
+    const gas = world.kind === 'bands';
+    const s = .2 + (i/(N-1))*.8 + (Math.random()-.5)*.03;   // дальше от координатора — шире орбита
+    const a = W*.44*s, b = H*.44*s;
+    const r = m*(gas ? .03 + Math.random()*.008 : .022 + Math.random()*.008);
+    return {
+      i, name: agent.name, world, ring: !!world.ring,
+      cx0: 0, cy0: 0,                                      // все орбиты вокруг координатора
+      a, b, phi: (Math.random()-.5)*.5,
+      theta: Math.random()*Math.PI*2,
+      omega: (.016 / Math.pow(a/m + .12, 1.5)) * (Math.random()<.5?1:-1) * (.85 + Math.random()*.3),
+      r, spin: .025 + Math.random()*.03,
+      rot: Math.random()*Math.PI*2,
+      tilt: -.35 + Math.random()*.25,
+      tex: makeTexture(world),
+      flash: 0
+    };
+  });
+}
+
+function sizeBg(){
+  DPR = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  bg.width = W*DPR; bg.height = H*DPR;
+  bg.style.width = W+'px'; bg.style.height = H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  stars = Array.from({length: Math.min(520, Math.round(W*H/2600))}, makeStar);
+  nebula = makeNebula();
+  planets = makePlanets();
+  pulses = [];
+  syncRange();
+}
+addEventListener('resize', sizeBg);
+sizeBg();
+addEventListener('pointermove', e => { mouse.x = e.clientX - W/2; mouse.y = e.clientY - H/2; });
+
+
+// ---------- Координаты: мир -> экран с учётом камеры ----------
+function worldPos(p){
+  const x0 = Math.cos(p.theta)*p.a, y0 = Math.sin(p.theta)*p.b;
+  const cs = Math.cos(p.phi), sn = Math.sin(p.phi);
+  return {x: p.cx0 + x0*cs - y0*sn, y: p.cy0 + x0*sn + y0*cs};
+}
+function toScreen(wx, wy){
+  return {
+    x: W/2 + (wx - cam.fx)*cam.S + camX*.04,
+    y: H/2 + (wy - cam.fy)*cam.S + camY*.04
+  };
+}
+// Индекс -1 — координатор в центре мира
+function posOf(idx){
+  if (idx < 0) return toScreen(0, 0);
+  const p = planets[idx];
+  const w = worldPos(p);
+  return toScreen(w.x, w.y);
+}
+
+// ---------- Импульсы ----------
+function spawnPulse(a, b, kind){
+  if (pulses.length > 14 || a === b) return;
+  pulses.push({a, b, kind, t: 0, sp: .6 + Math.random()*.3, bend: (Math.random()<.5?-1:1)*(.15+Math.random()*.1), trail: []});
+}
+window.onAgentEvent = (i, s) => {
+  if (!planets[i]) return;
+  if (s === 'work'){
+    const from = Math.floor(Math.random()*planets.length);
+    spawnPulse(from === i ? (i+1)%planets.length : from, i, 'task');
+  }
+  if (s === 'done' || s === 'review' || s === 'error'){
+    const to = Math.floor(Math.random()*planets.length);
+    spawnPulse(i, to === i ? (i+1)%planets.length : to, 'result');
+  }
+};
+function arcPoint(p, t){
+  let A = posOf(p.a), B = posOf(p.b);
+  // Концы импульса — на краю планеты, а не в её центре
+  const ext = (P, idx, towards) => {
+    if (idx < 0) return P;
+    const r = planets[idx].r*cam.S;
+    const dx = towards.x - P.x, dy = towards.y - P.y, d = Math.hypot(dx,dy) || 1;
+    return {x: P.x + dx/d*r, y: P.y + dy/d*r};
+  };
+  A = ext(A, p.a, B);
+  B = ext(B, p.b, A);
+  const dx = B.x-A.x, dy = B.y-A.y, d = Math.hypot(dx,dy) || 1;
+  const cx = (A.x+B.x)/2 + (-dy/d)*d*p.bend, cy = (A.y+B.y)/2 + (dx/d)*d*p.bend;
+  return {
+    x: (1-t)*(1-t)*A.x + 2*(1-t)*t*cx + t*t*B.x,
+    y: (1-t)*(1-t)*A.y + 2*(1-t)*t*cy + t*t*B.y,
+    cx, cy, A, B
+  };
+}
+
+// ---------- Выбор координатора (анимация) ----------
+const sel = {phase:'idle', t:0, idx:-1, last:-1, wait: 2.5};
+function setNote(text){
+  noteEl.textContent = text;
+  noteEl.classList.toggle('show', !!text);
+}
+function runSelection(dt){
+  if (reduce || !planets.length || sel.phase === 'user') return;
+  sel.t += dt;
+  if (sel.phase === 'idle'){
+    sel.wait -= dt;
+    if (sel.wait <= 0){
+      let idx; do { idx = Math.floor(Math.random()*planets.length); } while (idx === sel.last && planets.length > 1);
+      sel.idx = idx; sel.last = idx; sel.phase = 'target'; sel.t = 0;
+      setNote('Координатор выбирает агента…');
+    }
+  } else if (sel.phase === 'target'){
+    if (sel.t > 1.3){
+      const p = planets[sel.idx], w = worldPos(p);
+      cam.tfx = w.x*.5; cam.tfy = w.y*.5; cam.tS = 1.9;
+      sel.phase = 'zoom'; sel.t = 0;
+      setNote(`Выбран агент: ${p.name}`);
+    }
+  } else if (sel.phase === 'zoom'){
+    if (sel.t > 1.8){
+      spawnPulse(-1, sel.idx, 'task');
+      setTile(sel.idx, 'work');
+      setNote(`Задача отправлена: ${planets[sel.idx].name}`);
+      sel.phase = 'hold'; sel.t = 0;
+    }
+  } else if (sel.phase === 'hold'){
+    if (sel.t > 3.2){
+      setTile(sel.idx, 'done');
+      setNote(`Результат получен: ${planets[sel.idx].name}`);
+      sel.phase = 'return'; sel.t = 0;
+    }
+  } else if (sel.phase === 'return'){
+    if (sel.t > 1.8){
+      setNote('');
+      sel.phase = 'idle'; sel.wait = 3.5 + Math.random()*2;
+    }
+  }
+}
+function drawSelection(){
+  if (sel.phase !== 'target' && sel.phase !== 'zoom') return;
+  const p = planets[sel.idx];
+  const P = posOf(sel.idx), C = posOf(-1);
+  const k = Math.min(1, sel.t / (sel.phase === 'target' ? 1.3 : 1.8));
+  // Луч от координатора к выбранному агенту
+  const g = ctx.createLinearGradient(C.x, C.y, P.x, P.y);
+  g.addColorStop(0, 'rgba(255,200,87,.0)');
+  g.addColorStop(1, `rgba(255,200,87,${.25 + .35*k})`);
+  ctx.strokeStyle = g; ctx.lineWidth = 1.5;
+  ctx.setLineDash([6,8]);
+  ctx.beginPath(); ctx.moveTo(C.x, C.y); ctx.lineTo(P.x, P.y); ctx.stroke();
+  ctx.setLineDash([]);
+  // Кольцо прицела вокруг агента
+  const R = p.r*cam.S*(1.8 + .3*Math.sin(tSpace*5));
+  ctx.strokeStyle = '#ffc857'; ctx.lineWidth = 2;
+  ctx.globalAlpha = .9;
+  ctx.setLineDash([4,6]);
+  ctx.beginPath(); ctx.arc(P.x, P.y, R, 0, Math.PI*2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+}
+
+// ---------- Отрисовка ----------
+function drawBase(){
+  const g = ctx.createRadialGradient(W*.5, H*.45, 0, W*.5, H*.45, Math.max(W,H)*.85);
+  g.addColorStop(0,'#171337'); g.addColorStop(.55,'#0c0a1d'); g.addColorStop(1,'#06050e');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  for (const n of nebula){
+    const k = 1 + Math.sin(tSpace*n.sp + n.ph)*.08;
+    const gg = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r*k);
+    gg.addColorStop(0, `rgba(${n.c},.10)`); gg.addColorStop(1, `rgba(${n.c},0)`);
+    ctx.fillStyle = gg; ctx.fillRect(0,0,W,H);
+  }
+}
+function drawStars(dt){
+  for (const s of stars){
+    if (!reduce){
+      s.y += s.drift*dt*60*s.depth;
+      if (s.y > H+4){ s.y = -4; s.x = Math.random()*W; }
+    }
+    const x = s.x + camX*.02*s.depth - (cam.fx*.02*s.depth), y = s.y + camY*.02*s.depth;
+    const tw = reduce ? 1 : .72 + .28*Math.sin(tSpace*s.sp + s.tw);
+    const br = s.b*tw;
+    const [r,gg,bb] = s.tint;
+    if (s.s > 1.2){
+      const h = ctx.createRadialGradient(x,y,0,x,y,s.s*6);
+      h.addColorStop(0, `rgba(${r},${gg},${bb},${.35*br})`); h.addColorStop(1, `rgba(${r},${gg},${bb},0)`);
+      ctx.fillStyle = h; ctx.beginPath(); ctx.arc(x,y,s.s*6,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle = `rgba(${r},${gg},${bb},${.25*br})`; ctx.lineWidth = .6;
+      const L = s.s*5;
+      ctx.beginPath(); ctx.moveTo(x-L,y); ctx.lineTo(x+L,y); ctx.moveTo(x,y-L); ctx.lineTo(x,y+L); ctx.stroke();
+    }
+    ctx.globalAlpha = br;
+    ctx.fillStyle = `rgb(${r},${gg},${bb})`;
+    ctx.beginPath(); ctx.arc(x,y,s.s*.8,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function drawOrbits(){
+  ctx.strokeStyle = 'rgba(200,190,255,.08)'; ctx.lineWidth = 1;
+  for (const p of planets){
+    const c = toScreen(p.cx0, p.cy0);
+    ctx.beginPath();
+    ctx.ellipse(c.x, c.y, p.a*cam.S, p.b*cam.S, p.phi, 0, Math.PI*2);
+    ctx.stroke();
+  }
+}
+function drawCoordinator(){
+  const c = posOf(-1);
+  const rc = Math.min(W,H)*.025*(1 + .08*Math.sin(tSpace*2.2));
+  const halo = ctx.createRadialGradient(c.x,c.y,0,c.x,c.y,rc*5);
+  halo.addColorStop(0,'rgba(255,200,87,.45)'); halo.addColorStop(.3,'rgba(255,122,89,.15)'); halo.addColorStop(1,'rgba(255,122,89,0)');
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(c.x,c.y,rc*5,0,Math.PI*2); ctx.fill();
+  const core = ctx.createRadialGradient(c.x-rc*.3,c.y-rc*.3,rc*.1,c.x,c.y,rc);
+  core.addColorStop(0,'#ffffff'); core.addColorStop(.4,'#ffe2a0'); core.addColorStop(1,'#ff9a5a');
+  ctx.fillStyle = core; ctx.beginPath(); ctx.arc(c.x,c.y,rc,0,Math.PI*2); ctx.fill();
+  ctx.globalAlpha = .7; ctx.fillStyle = '#f6f3ff'; ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Координатор', c.x, c.y + rc*2.3);
+  ctx.globalAlpha = 1;
+}
+function drawPlanet(p){
+  const w = worldPos(p);
+  const P = toScreen(w.x, w.y);
+  const r = p.r*cam.S;
+  p.sx = P.x; p.sy = P.y; p.sr = r;
+  const stCol = STATES[state[p.i]].c;
+  const pal = p.world;
+  const light = pal.c[2], dark = pal.c[0];
+
+  // Атмосфера
+  const atm = ctx.createRadialGradient(P.x,P.y,r*.95,P.x,P.y,r*1.32);
+  atm.addColorStop(0, light+'aa'); atm.addColorStop(1, light+'00');
+  ctx.fillStyle = atm; ctx.beginPath(); ctx.arc(P.x,P.y,r*1.32,0,Math.PI*2); ctx.fill();
+
+  if (p.ring){
+    ctx.save(); ctx.translate(P.x,P.y); ctx.rotate(p.tilt);
+    ctx.globalAlpha = .5; ctx.strokeStyle = light; ctx.lineWidth = Math.max(2, r*.09);
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.9,r*.5,0,Math.PI,Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.beginPath(); ctx.arc(P.x,P.y,r,0,Math.PI*2); ctx.clip();
+  const texW = r*2*Math.PI;
+  const off = ((p.rot/(Math.PI*2))*texW) % texW;
+  ctx.drawImage(p.tex, P.x - r - off, P.y - r, texW, r*2);
+  ctx.drawImage(p.tex, P.x - r - off + texW, P.y - r, texW, r*2);
+  ctx.drawImage(p.tex, P.x - r - off - texW, P.y - r, texW, r*2);
+  const hl = ctx.createRadialGradient(P.x-r*.45,P.y-r*.45,r*.05,P.x-r*.2,P.y-r*.2,r*1.1);
+  hl.addColorStop(0,'rgba(255,255,255,.35)'); hl.addColorStop(.5,'rgba(255,255,255,0)');
+  ctx.fillStyle = hl; ctx.fillRect(P.x-r,P.y-r,r*2,r*2);
+  const sh = ctx.createRadialGradient(P.x+r*.55,P.y+r*.55,r*.1,P.x+r*.1,P.y+r*.1,r*1.05);
+  sh.addColorStop(0,'rgba(4,3,12,0)'); sh.addColorStop(.6,'rgba(4,3,12,.45)'); sh.addColorStop(1,'rgba(4,3,12,.82)');
+  ctx.fillStyle = sh; ctx.fillRect(P.x-r,P.y-r,r*2,r*2);
+  ctx.restore();
+  ctx.strokeStyle = light+'55'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(P.x,P.y,r,0,Math.PI*2); ctx.stroke();
+
+  if (p.ring){
+    ctx.save(); ctx.translate(P.x,P.y); ctx.rotate(p.tilt);
+    ctx.globalAlpha = .85; ctx.strokeStyle = light; ctx.lineWidth = Math.max(2, r*.09);
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.9,r*.5,0,0,Math.PI); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.globalAlpha = .9; ctx.fillStyle = stCol;
+  ctx.beginPath(); ctx.arc(P.x + r*.78, P.y - r*.78, 3.2, 0, Math.PI*2); ctx.fill();
+  ctx.globalAlpha = 1;
+  if (p.flash > 0){
+    ctx.globalAlpha = p.flash*.8; ctx.strokeStyle = stCol; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(P.x,P.y, r*(1.2+(1-p.flash)*1.4), 0, Math.PI*2); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  ctx.globalAlpha = .8; ctx.fillStyle = '#eae6ff';
+  ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(p.name, P.x, P.y + r*1.7);
+  ctx.globalAlpha = 1;
+  p.flash = Math.max(0, p.flash - .02);
+}
+function drawPulses(dt){
+  for (let k=pulses.length-1;k>=0;k--){
+    const p = pulses[k];
+    if (!reduce) p.t += p.sp*dt;
+    if (p.t >= 1){
+      if (p.b >= 0) planets[p.b].flash = 1;
+      if (p.kind === 'task' && p.b >= 0 && Math.random() < .7) spawnPulse(p.b, p.a, 'result');
+      pulses.splice(k,1); continue;
+    }
+    const pt = arcPoint(p, p.t);
+    p.trail.push({x:pt.x, y:pt.y}); if (p.trail.length > 14) p.trail.shift();
+    const colA = p.a >= 0 ? planets[p.a].world.c[2] : '#ffc857';
+    ctx.strokeStyle = colA; ctx.globalAlpha = .16; ctx.lineWidth = 1;
+    ctx.setLineDash([3,6]);
+    ctx.beginPath(); ctx.moveTo(pt.A.x,pt.A.y); ctx.quadraticCurveTo(pt.cx,pt.cy,pt.B.x,pt.B.y); ctx.stroke();
+    ctx.setLineDash([]);
+    p.trail.forEach((q, idx) => {
+      ctx.globalAlpha = idx/p.trail.length*.6; ctx.fillStyle = colA;
+      ctx.beginPath(); ctx.arc(q.x,q.y,1+idx*.12,0,Math.PI*2); ctx.fill();
+    });
+    const col = p.kind === 'task' ? '#ffffff' : '#5ef2c2';
+    ctx.globalAlpha = 1; ctx.shadowColor = col; ctx.shadowBlur = 18; ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(pt.x,pt.y,3,0,Math.PI*2); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+  ctx.globalAlpha = 1;
+}
+const COMET_COLORS = ['#ffffff','#ffc857','#5ef2c2','#ff7a59'];
+function spawnComet(){
+  const fromTop = Math.random()<.5, ang = Math.PI*(.62+Math.random()*.12), sp = 9+Math.random()*5;
+  comets.push({x: fromTop?Math.random()*W:W+40, y: fromTop?-40:Math.random()*H*.4,
+    vx: Math.cos(ang)*sp, vy: Math.sin(ang)*sp, life:1, col: COMET_COLORS[Math.floor(Math.random()*COMET_COLORS.length)]});
+}
+function drawComets(){
+  for (let i=comets.length-1;i>=0;i--){
+    const c = comets[i];
+    c.x += c.vx; c.y += c.vy; c.life -= .006;
+    const len=150, tx=c.x-c.vx*len/9, ty=c.y-c.vy*len/9;
+    const g = ctx.createLinearGradient(c.x,c.y,tx,ty);
+    g.addColorStop(0,c.col); g.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.globalAlpha = Math.max(0,c.life); ctx.strokeStyle = g; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(c.x,c.y); ctx.lineTo(tx,ty); ctx.stroke();
+    if (c.life <= 0 || c.x < -200 || c.y > H+200) comets.splice(i,1);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- Выбор агента мышью: приближение к планете и переход к агенту ----------
+let openTimer = 0;
+let viewIdx = -1;
+function openAgent(i){
+  if (sel.phase === 'user') return;
+  sel.phase = 'user';
+  viewIdx = i;
+  const p = planets[i];
+  const w = worldPos(p);
+  cam.tfx = w.x; cam.tfy = w.y; cam.tS = 4.2;
+  setNote('');
+  clearTimeout(openTimer);
+  openTimer = setTimeout(showAgentPanel, reduce ? 0 : 1000);
+}
+function showAgentPanel(){
+  const p = planets[viewIdx];
+  const st = STATES[state[viewIdx]];
+  document.getElementById('avName').textContent = p.name;
+  document.getElementById('avRole').textContent = AGENTS[viewIdx].role;
+  const pill = document.getElementById('avStatus');
+  pill.textContent = st.t;
+  pill.style.background = st.c;
+  const log = document.getElementById('avLog');
+  log.innerHTML = (p.log || []).map(t => `<div>${t}</div>`).join('') || '<div>Задач пока нет</div>';
+  document.getElementById('avText').value = '';
+  document.getElementById('avSend').disabled = true;
+  document.getElementById('agentView').classList.add('open');
+}
+function closeAgent(){
+  document.getElementById('agentView').classList.remove('open');
+  clearTimeout(openTimer);
+  viewIdx = -1;
+  sel.phase = 'return'; sel.t = 0;
+  cam.tfx = 0; cam.tfy = 0; cam.tS = 1;
+}
+document.getElementById('avClose').onclick = closeAgent;
+document.getElementById('avText').addEventListener('input', e => {
+  document.getElementById('avSend').disabled = !e.target.value.trim();
+});
+document.getElementById('avSend').onclick = () => {
+  const text = document.getElementById('avText').value.trim();
+  if (!text || viewIdx < 0) return;
+  const agentKey = AGENTS[viewIdx].key;
+  document.getElementById('avText').value = '';
+  document.getElementById('avSend').disabled = true;
+  closeAgent();
+  currentChatId = '';
+  localStorage.removeItem('home_chat');
+  chatEls.agent.value = agentKey;
+  sendToChat(text, agentKey);
+  document.getElementById('chats').scrollIntoView({behavior: 'smooth'});
+};
+
+// Клик по планете открывает агента; курсор меняется над планетами
+function planetAt(x, y){
+  for (const p of planets){
+    if (p.sx === undefined) continue;
+    if (Math.hypot(x - p.sx, y - p.sy) < Math.max(p.sr*1.2, 22)) return p;
+  }
+  return null;
+}
+window.addEventListener('pointermove', e => {
+  if (sel.phase === 'user') { document.body.style.cursor = ''; return; }
+  document.body.style.cursor = planetAt(e.clientX, e.clientY) ? 'pointer' : '';
+});
+window.addEventListener('click', e => {
+  if (e.target.closest('button, a, textarea, input, #agentView')) return;
+  if (sel.phase === 'user') return;
+  const p = planetAt(e.clientX, e.clientY);
+  if (p) openAgent(p.i);
+});
+
+let lastBg = performance.now();
+function frameBg(now){
+  const dt = Math.min((now-lastBg)/1000, .05);
+  lastBg = now;
+  if (!reduce){
+    tSpace += dt;
+    for (const p of planets){ p.theta += p.omega*dt; p.rot += p.spin*dt; }
+  }
+  camX += (mouse.x - camX)*.03;
+  camY += (mouse.y - camY)*.03;
+  if (sel.phase === 'idle' || sel.phase === 'return'){
+    cam.tfx = 0; cam.tfy = 0; cam.tS = 1;
+  }
+  // Плавное движение камеры к выбранному агенту и обратно
+  const ease = reduce ? 1 : Math.min(1, dt*2.2);
+  cam.fx += (cam.tfx - cam.fx)*ease;
+  cam.fy += (cam.tfy - cam.fy)*ease;
+  cam.S += (cam.tS - cam.S)*ease;
+
+  drawBase();
+  drawStars(dt);
+  drawOrbits();
+  runSelection(dt);
+  drawCoordinator();
+  for (const p of planets) drawPlanet(p);
+  drawSelection();
+  drawPulses(dt);
+  if (!reduce){
+    if (tSpace - lastPulseSpawn > 1.6){
+      lastPulseSpawn = tSpace;
+      const a = Math.floor(Math.random()*planets.length);
+      let b = Math.floor(Math.random()*planets.length);
+      if (b === a) b = (a+1)%planets.length;
+      spawnPulse(a, b, 'task');
+    }
+    if (Math.random() < dt*.12) spawnComet();
+    drawComets();
+    requestAnimationFrame(frameBg);
+  }
+}
+requestAnimationFrame(frameBg);
+
+// ===== Вход: заголовок выезжает, фон «просыпается» =====
+requestAnimationFrame(() => setTimeout(() => document.body.classList.add('loaded'), 80));
+
+// ===== Ротация слова в заголовке =====
+{
+  const el = document.getElementById('rot');
+  const words = ['ищет', 'проверяет', 'пишет', 'решает'];
+  let i = 0;
+  setInterval(() => {
+    i = (i + 1) % words.length;
+    el.classList.remove('flip');
+    void el.offsetWidth;          // перезапуск анимации
+    el.textContent = words[i];
+    el.classList.add('flip');
+  }, 3800);
+}
+
+// ===== Бегущая строка =====
+{
+  const items = ['Найдём решение','Сделаем сообща','Идея → результат','Каждый шаг ведёт к цели','Смело ставьте задачи','Команда на связи','Всё под контролем','Пробуйте без страха','Ваша мечта — наша работа','Вместе быстрее'];
+  const track = document.getElementById('tickerTrack');
+  const html = items.map(t => `<span>${t}</span>`).join('');
+  track.innerHTML = html + html;   // два набора для бесшовной прокрутки
+}
+
+// ===== Появление и пайплайн по прокрутке =====
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) e.target.classList.add('in');
+}), {threshold:.2});
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+const steps = [...document.querySelectorAll('[data-step]')];
+const barFill = document.getElementById('barFill');
+function onScrollPipe(){
+  const sec = document.getElementById('pipeline');
+  const r = sec.getBoundingClientRect();
+  const total = sec.offsetHeight - innerHeight;
+  const p = Math.min(1, Math.max(0, -r.top / total));
+  barFill.style.width = (p*100).toFixed(1) + '%';
+  steps.forEach((s, i) => {
+    const threshold = (i+.3) / steps.length;
+    s.classList.toggle('active', p >= threshold);
+  });
+}
+addEventListener('scroll', onScrollPipe, {passive:true});
+onScrollPipe();
+
+// ===== Сетка агентов =====
+const bento = document.getElementById('bento');
+const tiles = AGENTS.map((a, i) => {
+  const el = document.createElement('div');
+  el.className = 'tile' + (a.big?' big':'') + (a.wide?' wide':'');
+  el.style.setProperty('--c', a.c);
+  el.innerHTML = `<div class="st"></div><div class="nm">${a.name}</div><div class="rl">${a.role}</div>
+    <div class="glyph">${a.g}</div><div class="task"></div>`;
+  el.dataset.index = i;
+  el.classList.add('reveal');
+  el.style.setProperty('--d', (i*0.05)+'s');
+  bento.appendChild(el);
+  io.observe(el);
+  return el;
+});
+const state = AGENTS.map(() => 'idle');
+function setTile(i, s){
+  state[i] = s;
+  if (window.onAgentEvent) window.onAgentEvent(i, s);
+  const el = tiles[i];
+  el.style.setProperty('--c', STATES[s].c);
+  el.querySelector('.st').style.background = STATES[s].c;
+  el.classList.toggle('busy', s === 'work');
+  el.querySelector('.task').textContent = s === 'work' ? 'работает над задачей…' : '';
+}
+AGENTS.forEach((_, i) => setTile(i, 'idle'));
+
+tiles.forEach(el => el.addEventListener('click', () => {
+  const i = +el.dataset.index;
+  if (state[i] === 'work') return;
+  setTile(i, 'work');
+  setTimeout(() => {
+    const r = Math.random();
+    setTile(i, r < .6 ? 'done' : r < .85 ? 'review' : 'error');
+    setTimeout(() => setTile(i, 'idle'), 4200);
+  }, 1600 + Math.random()*1400);
+}));
+
+// Фоновая жизнь: случайные агенты иногда берут работу
+if (!reduce){
+  setInterval(() => {
+    const i = Math.floor(Math.random()*AGENTS.length);
+    if (state[i] === 'idle') {
+      setTile(i, 'work');
+      setTimeout(() => { setTile(i, Math.random()<.8?'done':'review'); setTimeout(()=>setTile(i,'idle'), 3500); }, 2000 + Math.random()*2000);
+    }
+  }, 1800);
+}
+
+// ===== Кнопки с магнитным эффектом =====
+document.querySelectorAll('.magnet').forEach(b => {
+  b.addEventListener('pointermove', e => {
+    const r = b.getBoundingClientRect();
+    const x = e.clientX - r.left - r.width/2, y = e.clientY - r.top - r.height/2;
+    b.style.transform = `translate(${x*.22}px, ${y*.35}px)`;
+  });
+  b.addEventListener('pointerleave', () => b.style.transform = '');
+});
+
+// ===== Волна микрофона =====
+const wave = document.getElementById('wave');
+const wctx = wave.getContext('2d');
+let wW, wH, level = 0, listening = false, wtime = 0;
+function sizeWave(){
+  const r = wave.getBoundingClientRect();
+  wW = wave.width = r.width * DPR; wH = wave.height = r.height * DPR;
+  wctx.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener('resize', sizeWave); sizeWave();
+function drawWave(){
+  const w = wave.clientWidth, h = wave.clientHeight;
+  wctx.clearRect(0,0,w,h);
+  const bars = 56, gap = w / bars;
+  wtime += .05;
+  for (let i=0;i<bars;i++){
+    const base = listening ? (Math.sin(wtime*2 + i*.45) + 1) * .5 * (.25 + level) : (Math.sin(wtime*.6 + i*.3)+1)*.04;
+    const bh = Math.max(3, base * h * .9 + 4);
+    const g = wctx.createLinearGradient(0, h/2-bh/2, 0, h/2+bh/2);
+    g.addColorStop(0, '#5ef2c2'); g.addColorStop(1, '#a78bfa');
+    wctx.fillStyle = g;
+    wctx.fillRect(i*gap + gap*.25, h/2 - bh/2, gap*.5, bh);
+  }
+  requestAnimationFrame(drawWave);
+}
+drawWave();
+
+// ===== Голосовой ввод и отправка =====
+const micBtn = document.getElementById('mic');
+const textEl = document.getElementById('text');
+const sendBtn = document.getElementById('send');
+const hint = document.getElementById('hint');
+const feed = document.getElementById('feed');
+const empty = document.getElementById('empty');
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, base = '';
+if (SR){
+  rec = new SR();
+  rec.lang = 'ru-RU'; rec.continuous = true; rec.interimResults = true;
+  // Автоостановка: если никто не говорит SILENCE_MS миллисекунд, микрофон выключается сам
+  const SILENCE_MS = 4000;
+  let silenceTimer = null;
+  const armSilence = () => {
+    clearTimeout(silenceTimer);
+    silenceTimer = setTimeout(() => { if (listening) rec.stop(); }, SILENCE_MS);
+  };
+  rec.addEventListener('start', armSilence);
+  rec.addEventListener('result', armSilence);
+  rec.addEventListener('end', () => clearTimeout(silenceTimer));
+  rec.onstart = () => { listening = true; micBtn.classList.add('on'); hint.textContent = 'Говорите… микрофон сам выключится после паузы'; };
+  rec.onresult = e => {
+    let fin = '', inter = '';
+    for (let i = e.resultIndex; i < e.results.length; i++){
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) fin += t; else inter += t;
+    }
+    if (fin) base = (base + ' ' + fin).trim();
+    textEl.value = (base + (inter ? ' ' + inter : '')).trim();
+    level = .6 + Math.random()*.4;
+    updateSend();
+  };
+  rec.onerror = e => { hint.textContent = e.error === 'not-allowed' ? 'Разрешите доступ к микрофону' : 'Не получилось распознать, попробуйте ещё раз'; };
+  rec.onend = () => { listening = false; level = 0; micBtn.classList.remove('on'); hint.textContent = textEl.value ? 'Проверьте текст и отправьте' : 'Нажмите микрофон и говорите'; };
+  micBtn.onclick = () => {
+    if (listening){ rec.stop(); return; }
+    base = textEl.value.trim();
+    try { rec.start(); } catch(err){ hint.textContent = 'Запустите запись ещё раз'; }
+  };
+} else {
+  micBtn.disabled = true; micBtn.style.opacity = .4;
+  hint.textContent = 'Голосовой ввод в этом браузере не поддерживается. Пишите текст ниже.';
+}
+
+// имитация уровня звука, когда распознавание недоступно — только для красоты
+setInterval(() => { if (listening) level = Math.random()*.9; else level *= .9; }, 120);
+
+function updateSend(){ sendBtn.disabled = !textEl.value.trim(); }
+textEl.addEventListener('input', () => { base = textEl.value; updateSend(); });
+
+async function sendTask(text, agentKey, chatId){
+  const res = await apiFetch('/api/tasks', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({text, agent: agentKey || null, chat_id: chatId || null})
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || 'Не удалось отправить задачу');
+  return data;
+}
+function apiFetch(url, opts = {}){
+  const headers = Object.assign({}, opts.headers || {}, {'Authorization': 'Bearer ' + (localStorage.getItem('home_token') || '')});
+  return fetch(url, Object.assign({}, opts, {headers})).then(res => {
+    if (res.status === 401){ showAuthGate(); throw new Error('Войдите в аккаунт'); }
+    return res;
+  });
+}
+function agentIndexByKey(key){ return AGENTS.findIndex(a => a.key === key); }
+function escapeHtml(s){
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function taskTime(task){
+  return new Date((task.created_at || Date.now()/1000) * 1000)
+    .toLocaleString('ru-RU', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+}
+function renderTaskCard(task){
+  const card = document.createElement('div');
+  card.className = 'feed-item';
+  const idx = agentIndexByKey(task.agent);
+  const agentName = idx >= 0 ? AGENTS[idx].name : null;
+  const status = task.status || 'в очереди';
+  const color = status === 'готово' ? 'var(--mint)' : status === 'ошибка' ? 'var(--coral)' : 'var(--lilac)';
+  card.innerHTML = '<div class="m"><span></span><span></span></div><div class="t"></div><span class="s"></span><div class="ans"></div>';
+  card.querySelector('.m span').textContent = taskTime(task) + (agentName ? ' · ' + agentName : '');
+  card.querySelector('.t').textContent = task.text || '';
+  const s = card.querySelector('.s');
+  s.textContent = status; s.style.background = color;
+  card.querySelector('.ans').textContent = task.response || '';
+  return card;
+}
+async function loadTasks(){
+  try {
+    const res = await apiFetch('/api/tasks');
+    if (!res.ok) return;
+    const {tasks} = await res.json();
+    refreshChatView();
+    planets.forEach(p => { p.log = []; });
+    const latest = {};
+    tasks.forEach(t => {
+      const i = agentIndexByKey(t.agent);
+      if (i < 0) return;
+      planets[i].log.push(`<b>${escapeHtml(taskTime(t))}</b> · ${escapeHtml(t.text)}<br>${escapeHtml(t.response || '')}`);
+      if (!latest[i]) latest[i] = t;
+    });
+    Object.entries(latest).forEach(([i, t]) => {
+      setTile(+i, t.status === 'готово' ? 'done' : t.status === 'ошибка' ? 'error' : 'work');
+    });
+  } catch (e) { /* сеть недоступна: страница работает без истории */ }
+}
+
+sendBtn.onclick = () => {
+  const t = textEl.value.trim();
+  if (!t) return;
+  if (empty) empty.remove();
+  textEl.value = ''; base = ''; updateSend();
+  currentChatId = '';
+  localStorage.removeItem('home_chat');
+  sendToChat(t, null);
+  document.getElementById('chats').scrollIntoView({behavior: 'smooth'});
+};
+updateSend();
+
+// ===== Расписания и автоотчёты =====
+const autoEls = {
+  agent: document.getElementById('autoAgent'),
+  every: document.getElementById('autoEvery'),
+  prompt: document.getElementById('autoPrompt'),
+  tg: document.getElementById('autoTg'),
+  chat: document.getElementById('autoChat'),
+  create: document.getElementById('autoCreate'),
+  status: document.getElementById('autoStatus'),
+  list: document.getElementById('autoList')
+};
+const EVERY_LABEL = {60:'каждый час',180:'каждые 3 часа',1440:'раз в день',10080:'раз в неделю'};
+function fillAutoAgents(){
+  autoEls.agent.innerHTML = AGENTS.map(a => `<option value="${a.key}">${a.name}</option>`).join('');
+}
+function fmtTime(ts){
+  return new Date(ts * 1000).toLocaleString('ru-RU', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+}
+function renderSchedule(s){
+  const idx = agentIndexByKey(s.agent);
+  const name = idx >= 0 ? AGENTS[idx].name : s.agent;
+  const card = document.createElement('div');
+  card.className = 'auto-item';
+  card.innerHTML = '<div class="h"><span></span><span></span></div><div class="p"></div><div class="btns"><button type="button" data-act="run">Запустить сейчас</button><button type="button" data-act="del">Удалить</button></div>';
+  const info = card.querySelector('.h span');
+  info.textContent = `${name} · ${EVERY_LABEL[s.every_minutes] || 'каждые ' + s.every_minutes + ' мин'}`;
+  card.querySelector('.h span:last-child').textContent = `следующий запуск: ${fmtTime(s.next_run)}` + (s.telegram_chat_id ? ' · Telegram' : '');
+  card.querySelector('.p').textContent = s.prompt;
+  card.querySelector('[data-act="run"]').onclick = async (e) => {
+    e.target.disabled = true; e.target.textContent = 'выполняется…';
+    try { await apiFetch(`/api/schedules/${s.id}/run`, {method:'POST'}); }
+    finally { await loadTasks(); await loadSchedules(); }
+  };
+  card.querySelector('[data-act="del"]').onclick = async () => {
+    await apiFetch(`/api/schedules/${s.id}`, {method:'DELETE'});
+    await loadSchedules();
+  };
+  return card;
+}
+async function loadSchedules(){
+  try {
+    const res = await apiFetch('/api/schedules');
+    if (!res.ok) return;
+    const {schedules} = await res.json();
+    autoEls.list.innerHTML = '';
+    schedules.forEach(s => autoEls.list.appendChild(renderSchedule(s)));
+  } catch (e) {}
+}
+async function loadTelegramStatus(){
+  try {
+    const res = await fetch('/api/telegram/status');
+    const st = await res.json();
+    if (!st.bot_configured){
+      autoEls.tg.disabled = true;
+      autoEls.status.textContent = 'Telegram не настроен: добавьте TELEGRAM_BOT_TOKEN в .env';
+    } else if (st.default_chat_configured){
+      autoEls.chat.placeholder = 'chat_id (пусто — возьмём из .env)';
+    }
+  } catch (e) {}
+}
+autoEls.create.onclick = async () => {
+  const prompt = autoEls.prompt.value.trim();
+  if (prompt.length < 3){ autoEls.status.textContent = 'Опишите задание (минимум 3 символа).'; return; }
+  autoEls.create.disabled = true;
+  autoEls.status.textContent = 'Сохраняем расписание…';
+  try {
+    const res = await apiFetch('/api/schedules', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        agent: autoEls.agent.value,
+        prompt,
+        every_minutes: parseInt(autoEls.every.value, 10),
+        telegram: autoEls.tg.checked,
+        telegram_chat_id: autoEls.chat.value.trim() || null,
+        run_now: true
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || 'Не удалось сохранить расписание');
+    autoEls.prompt.value = '';
+    autoEls.status.textContent = 'Расписание сохранено. Первый отчёт появится в ленте через несколько секунд.';
+    await loadSchedules();
+    setTimeout(loadTasks, 4000);
+  } catch (err) {
+    autoEls.status.textContent = err.message;
+  } finally {
+    autoEls.create.disabled = false;
+  }
+};
+loadTelegramStatus();
+setInterval(() => { if (localStorage.getItem('home_token')) loadTasks(); }, 30000);
+setInterval(() => { if (localStorage.getItem('home_token')) loadSchedules(); }, 60000);
+
+
+// ===== Чаты с агентами =====
+const chatEls = {
+  list: document.getElementById('chatList'),
+  msgs: document.getElementById('chatMsgs'),
+  title: document.getElementById('chatTitle'),
+  agent: document.getElementById('chatAgent'),
+  text: document.getElementById('chatText'),
+  form: document.getElementById('chatForm'),
+  newBtn: document.getElementById('newChatBtn')
+};
+let currentChatId = localStorage.getItem('home_chat') || '';
+function agentNameByKey(key){ const i = agentIndexByKey(key); return i >= 0 ? AGENTS[i].name : 'Агент'; }
+function bubble(cls, text, meta){
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls;
+  const tx = document.createElement('div');
+  tx.textContent = text || '';
+  d.appendChild(tx);
+  if (meta){
+    const m = document.createElement('div');
+    m.className = 't';
+    m.textContent = meta;
+    d.appendChild(m);
+  }
+  return d;
+}
+function fillChatAgents(){
+  chatEls.agent.innerHTML = AGENTS.map(a => `<option value="${a.key}">${a.name}</option>`).join('');
+}
+async function loadChats(){
+  try {
+    const res = await apiFetch('/api/chats');
+    if (!res.ok) return;
+    const {chats} = await res.json();
+    if (currentChatId && !chats.some(c => c.id === currentChatId)){
+      currentChatId = ''; localStorage.removeItem('home_chat');
+    }
+    chatEls.list.innerHTML = '';
+    if (!chats.length){
+      chatEls.list.innerHTML = '<div class="feed-empty" style="border:0">Чатов пока нет</div>';
+    }
+    chats.forEach(c => {
+      const item = document.createElement('div');
+      item.className = 'chat-item' + (c.id === currentChatId ? ' on' : '');
+      const ct = document.createElement('div'); ct.className = 'ct'; ct.textContent = c.title;
+      const cm = document.createElement('div'); cm.className = 'cm';
+      cm.textContent = agentNameByKey(c.agent) + ' · ' + taskTime(c);
+      item.appendChild(ct); item.appendChild(cm);
+      item.onclick = () => selectChat(c.id);
+      chatEls.list.appendChild(item);
+    });
+    const cur = chats.find(c => c.id === currentChatId);
+    if (cur){
+      chatEls.title.textContent = cur.title;
+      if (cur.agent) chatEls.agent.value = cur.agent;
+    } else {
+      chatEls.title.textContent = 'Выберите чат или начните новый';
+    }
+  } catch (e) {}
+}
+async function loadChatMessages(){
+  chatEls.msgs.innerHTML = '';
+  if (!currentChatId){
+    chatEls.msgs.innerHTML = '<div class="feed-empty" style="border:0">Напишите задачу сверху, и откроется новый чат</div>';
+    return;
+  }
+  try {
+    const res = await apiFetch('/api/tasks?chat_id=' + encodeURIComponent(currentChatId));
+    if (!res.ok) return;
+    const {tasks} = await res.json();
+    tasks.forEach(t => {
+      chatEls.msgs.appendChild(bubble('me', t.text, taskTime(t)));
+      if (t.status === 'в работе'){
+        chatEls.msgs.appendChild(bubble('ag', 'Агент работает…', ''));
+      } else {
+        const meta = agentNameByKey(t.agent) + (t.status === 'ошибка' ? ' · ошибка' : '');
+        chatEls.msgs.appendChild(bubble('ag', t.response || '(пустой ответ)', meta));
+      }
+    });
+    chatEls.msgs.scrollTop = chatEls.msgs.scrollHeight;
+  } catch (e) {}
+}
+function refreshChatView(){
+  loadChats();
+  loadChatMessages();
+}
+function selectChat(id){
+  currentChatId = id;
+  localStorage.setItem('home_chat', id);
+  refreshChatView();
+}
+async function sendToChat(text, agentKey){
+  if (!currentChatId){
+    try {
+      const res = await apiFetch('/api/chats', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({title: text.slice(0, 60), agent: agentKey || chatEls.agent.value})
+      });
+      const chat = await res.json();
+      currentChatId = chat.id;
+      localStorage.setItem('home_chat', chat.id);
+    } catch (err) {
+      chatEls.msgs.appendChild(bubble('ag', err.message, 'ошибка'));
+      return;
+    }
+  }
+  const agent = agentKey || chatEls.agent.value;
+  chatEls.msgs.appendChild(bubble('me', text, 'отправлено'));
+  chatEls.msgs.appendChild(bubble('ag', 'Агент работает…', ''));
+  chatEls.msgs.scrollTop = chatEls.msgs.scrollHeight;
+  try {
+    await sendTask(text, agent, currentChatId);
+  } catch (err) {
+    chatEls.msgs.appendChild(bubble('ag', err.message, 'ошибка'));
+  }
+  refreshChatView();
+  loadTasks();
+}
+chatEls.form.addEventListener('submit', () => {
+  const t = chatEls.text.value.trim();
+  if (!t) return;
+  chatEls.text.value = '';
+  sendToChat(t, null);
+});
+chatEls.newBtn.onclick = () => {
+  currentChatId = '';
+  localStorage.removeItem('home_chat');
+  chatEls.title.textContent = 'Новый чат';
+  chatEls.msgs.innerHTML = '<div class="feed-empty" style="border:0">Напишите задачу сверху или ниже</div>';
+  loadChats();
+};
+
+document.getElementById('tgTest').onclick = async () => {
+  autoEls.status.textContent = 'Отправляем тестовое сообщение…';
+  const chat = autoEls.chat.value.trim();
+  try {
+    const res = await apiFetch('/api/telegram/test' + (chat ? '?chat_id=' + encodeURIComponent(chat) : ''), {method: 'POST'});
+    const data = await res.json();
+    autoEls.status.textContent = data.sent
+      ? 'Сообщение отправлено. Проверьте Telegram.'
+      : 'Не отправлено: ' + (data.error || 'неизвестная ошибка');
+  } catch (err) {
+    autoEls.status.textContent = err.message;
+  }
+};
+
+// ===== Вход и загрузка данных аккаунта =====
+let authMode = 'login';
+function showAuthGate(){ document.getElementById('authGate').hidden = false; }
+function hideAuthGate(){ document.getElementById('authGate').hidden = true; }
+function startApp(){ fillAutoAgents(); fillChatAgents(); refreshChatView(); loadTasks(); loadSchedules(); loadVault(); }
+const accountButton = document.getElementById('accountButton');
+const accountMenu = document.getElementById('accountMenu');
+const accountLabel = document.getElementById('accountLabel');
+const accountName = document.getElementById('accountName');
+const accountEmail = document.getElementById('accountEmail');
+
+function setAccountState(profile) {
+  const signedIn = Boolean(profile?.email || profile?.nickname);
+  const name = profile?.nickname || profile?.email || 'Аккаунт';
+  accountButton.classList.toggle('signed-in', signedIn);
+  accountButton.setAttribute('aria-expanded', 'false');
+  accountLabel.textContent = signedIn ? name : 'Аккаунт';
+  accountName.textContent = signedIn ? name : 'Аккаунт';
+  accountEmail.textContent = profile?.email || 'Войдите в аккаунт';
+  accountMenu.hidden = true;
+}
+
+accountButton.onclick = () => {
+  if (!localStorage.getItem('home_token')) {
+    showAuthGate();
+    return;
+  }
+  accountMenu.hidden = !accountMenu.hidden;
+  accountButton.setAttribute('aria-expanded', String(!accountMenu.hidden));
+};
+
+document.getElementById('authToggle').onclick = () => {
+  authMode = authMode === 'login' ? 'register' : 'login';
+  document.getElementById('authTitle').textContent = authMode === 'login' ? 'Вход' : 'Регистрация';
+  document.getElementById('authSubmit').textContent = authMode === 'login' ? 'Войти' : 'Создать аккаунт';
+  document.getElementById('authToggle').textContent = authMode === 'login' ? 'Нет аккаунта? Регистрация' : 'Уже есть аккаунт? Войти';
+  document.getElementById('authError').textContent = '';
+};
+document.getElementById('authForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPass').value;
+  const url = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+  try {
+    const res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email, password})});
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok){ document.getElementById('authError').textContent = data.detail || 'Не получилось войти'; return; }
+    localStorage.setItem('home_token', data.token);
+    setAccountState(data);
+    document.getElementById('authPass').value = '';
+    hideAuthGate();
+    startApp();
+  } catch (err) {
+    document.getElementById('authError').textContent = 'Нет связи с сервером';
+  }
+};
+async function logoutAccount() {
+  try { await apiFetch('/api/auth/logout', {method:'POST'}); } catch (e) {}
+  localStorage.removeItem('home_token');
+  autoEls.list.innerHTML = '';
+  feed.innerHTML = '<div class="feed-empty">Задачи появятся здесь</div>';
+  setAccountState(null);
+  showAuthGate();
+}
+document.getElementById('logoutBtn').onclick = logoutAccount;
+document.getElementById('accountLogout').onclick = logoutAccount;
+async function bootAuth(){
+  if (!localStorage.getItem('home_token')){
+    setAccountState(null);
+    showAuthGate();
+    return;
+  }
+  try {
+    const res = await apiFetch('/api/auth/me');
+    if (res.ok){
+      setAccountState(await res.json());
+      hideAuthGate();
+      startApp();
+    }
+  } catch (e) { /* 401 уже покажет вход */ }
+}
+bootAuth();
+
+// ===== Центр управления: хранилище документов и фото =====
+const vaultEls = {
+  file: document.getElementById('vaultFile'),
+  cat: document.getElementById('vaultCat'),
+  btn: document.getElementById('vaultUpload'),
+  status: document.getElementById('vaultStatus'),
+  list: document.getElementById('vaultList')
+};
+function fmtSize(bytes){
+  if (bytes < 1024) return bytes + ' Б';
+  if (bytes < 1024*1024) return Math.round(bytes/1024) + ' КБ';
+  return (bytes/1024/1024).toFixed(1) + ' МБ';
+}
+function renderVaultItem(f){
+  const card = document.createElement('div');
+  card.className = 'vault-item';
+  card.innerHTML = '<div class="n"></div><div class="meta"></div><div class="btns"><button type="button" data-act="dl">Скачать</button><button type="button" data-act="rm">Удалить</button></div>';
+  card.querySelector('.n').textContent = f.filename;
+  card.querySelector('.meta').textContent = `${f.category} · ${fmtSize(f.size_bytes)} · ${fmtTime(f.created_at)}`;
+  card.querySelector('[data-act="dl"]').onclick = async () => {
+    const res = await apiFetch(`/api/vault/files/${f.id}/download`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = f.filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  card.querySelector('[data-act="rm"]').onclick = async () => {
+    if (!confirm(`Удалить файл «${f.filename}»?`)) return;
+    await apiFetch(`/api/vault/files/${f.id}`, {method: 'DELETE'});
+    loadVault();
+  };
+  return card;
+}
+async function loadVault(){
+  try {
+    const res = await apiFetch('/api/vault/files');
+    if (!res.ok) return;
+    const {files} = await res.json();
+    vaultEls.list.innerHTML = '';
+    if (!files.length){
+      vaultEls.list.innerHTML = '<div class="feed-empty">Пока нет файлов</div>';
+      return;
+    }
+    files.forEach(f => vaultEls.list.appendChild(renderVaultItem(f)));
+  } catch (e) {}
+}
+vaultEls.btn.onclick = async () => {
+  const picked = [...vaultEls.file.files];
+  if (!picked.length){ vaultEls.status.textContent = 'Выберите файлы.'; return; }
+  const fd = new FormData();
+  picked.forEach(f => fd.append('files', f));
+  fd.append('category', vaultEls.cat.value);
+  vaultEls.btn.disabled = true;
+  vaultEls.status.textContent = 'Загружаем…';
+  try {
+    const res = await apiFetch('/api/vault/files', {method: 'POST', body: fd});
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok){ throw new Error(typeof data.detail === 'string' ? data.detail : 'Не удалось загрузить'); }
+    vaultEls.status.textContent = data.errors && data.errors.length
+      ? `Загружено: ${data.files.length}. Ошибки: ${data.errors.map(e => e.filename + ' — ' + e.error).join('; ')}`
+      : `Загружено файлов: ${data.files.length}`;
+    vaultEls.file.value = '';
+    loadVault();
+  } catch (err) {
+    vaultEls.status.textContent = err.message;
+  } finally {
+    vaultEls.btn.disabled = false;
+  }
+};
+
+const chebButton = document.getElementById('chebButton');
+const chebSpeech = document.getElementById('chebSpeech');
+const chebQuotes = [
+  'Привет! Я Чебурашка — твой помощник 🐾',
+  'Давай поставим новую задачу команде!',
+  'Всё под контролем, работаем в потоке ✨',
+  'Большие уши слышат любые идеи!'
+];
+let chebSpeechTimer;
+
+if (chebButton) {
+  chebButton.addEventListener('click', () => {
+    const quote = chebQuotes[Math.floor(Math.random() * chebQuotes.length)];
+    clearTimeout(chebSpeechTimer);
+    chebSpeech.textContent = quote;
+    chebSpeech.hidden = false;
+    chebSpeechTimer = setTimeout(() => {
+      chebSpeech.hidden = true;
+    }, 3500);
+  });
+}
+</script>
+</body>
+</html>

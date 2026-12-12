@@ -57,6 +57,118 @@ body {
     font-size: 12px;
 }
 
+.cheburashka-avatar {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    margin: 0 8px 18px;
+}
+
+.cheburashka-button {
+    position: relative;
+    display: grid;
+    width: 56px;
+    height: 56px;
+    padding: 3px;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid rgba(94, 242, 194, 0.55);
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(167, 139, 250, 0.32),
+        rgba(94, 242, 194, 0.22), rgba(255, 122, 89, 0.22));
+    box-shadow: 0 0 24px rgba(94, 242, 194, 0.22);
+    cursor: pointer;
+    transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.cheburashka-button:hover {
+    transform: scale(1.1) rotate(360deg);
+}
+
+.cheburashka-button:active {
+    transform: scale(0.95);
+}
+
+.cheburashka-button:focus-visible {
+    outline: 2px solid #5ef2c2;
+    outline-offset: 3px;
+}
+
+.cheburashka-aura {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(94, 242, 194, 0.24),
+        rgba(167, 139, 250, 0.24));
+    animation: cheburashka-aura 1.8s ease-in-out infinite;
+}
+
+.cheburashka-svg {
+    position: relative;
+    z-index: 1;
+    width: 82%;
+    height: 82%;
+}
+
+.cheburashka-sparkle {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    z-index: 2;
+    display: grid;
+    width: 17px;
+    height: 17px;
+    place-items: center;
+    border-radius: 50%;
+    background: #5ef2c2;
+    color: #0d0b1f;
+    font-size: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.cheburashka-speech {
+    position: absolute;
+    left: 64px;
+    top: 50%;
+    width: max-content;
+    max-width: 240px;
+    padding: 9px 12px;
+    transform: translateY(-50%);
+    border: 1px solid rgba(94, 242, 194, 0.5);
+    border-radius: 15px;
+    background: rgba(21, 18, 46, 0.96);
+    color: #5ef2c2;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+    white-space: normal;
+    box-shadow: 0 0 20px rgba(94, 242, 194, 0.25);
+    animation: cheburashka-bounce 0.55s ease;
+}
+
+.cheburashka-speech::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    transform: translateY(-50%) rotate(45deg);
+    border-left: 1px solid rgba(94, 242, 194, 0.5);
+    border-bottom: 1px solid rgba(94, 242, 194, 0.5);
+    background: rgba(21, 18, 46, 0.96);
+}
+
+@keyframes cheburashka-aura {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 1; }
+}
+
+@keyframes cheburashka-bounce {
+    0% { opacity: 0; transform: translateY(-50%) translateY(8px); }
+    100% { opacity: 1; transform: translateY(-50%); }
+}
+
 .nav { display: grid; gap: 5px; }
 
 .nav-item {
@@ -1115,6 +1227,7 @@ h2 { margin-bottom: 0; font-size: 17px; }
         height: calc(100vh - 150px);
         min-height: 480px;
     }
+
     .agents-panel { display: none; }
     .chat-panel { min-height: 0; }
     .plugin-card-heading { align-items: flex-start; }

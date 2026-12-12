@@ -1,8 +1,8 @@
 ---
-name: business-model-design
-agent: business
-category: business-model-design
-description: Описывает ценность, клиентов, каналы, доходы и затраты бизнес-модели с явными допущениями.
+name: "business-model-design"
+agent: "business"
+category: "business-model-design"
+description: "Описывает ценность, клиентов, каналы, доходы и затраты бизнес-модели с явными допущениями."
 keywords: ["бизнес-модель", "бизнес модель", "business model", "модель монетизации", "монетизация бизнеса", "business model canvas"]
 enabled: true
 default: false

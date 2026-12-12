@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Центр управления · агенты, навыки, плагины</title>
+<style>
+/* ===== Палитра: тёмная база, коралл и лиловый, мятный акцент ===== */
+:root{
+  --ink:#0d0b1f; --ink2:#15122e; --paper:#f6f3ff;
+  --coral:#ff7a59; --lilac:#a78bfa; --mint:#5ef2c2; --amber:#ffc857;
+  --muted:#9a95b8; --line:rgba(167,139,250,.18);
+  --grad:linear-gradient(120deg,var(--coral),var(--lilac) 55%,var(--mint));
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ink);color:var(--paper);font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+/* зерно поверх всего: тёплая фактура */
+body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:50;opacity:.05;
+  background-image:radial-gradient(#fff 1px,transparent 1px);background-size:3px 3px}
+canvas#bg{position:fixed;inset:0;z-index:0}
+main{position:relative;z-index:2}
+.wrap{max-width:1180px;margin:0 auto;padding:0 6vw}
+
+/* ===== Навигация ===== */
+nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:20;display:flex;gap:6px;align-items:center;padding:8px 8px 8px 18px;border-radius:999px;background:rgba(21,18,46,.6);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);width:min(680px,calc(100% - 24px))}
+nav .logo{font-weight:800;letter-spacing:.02em;margin-right:auto;font-size:15px}
+nav .logo i{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:999px;transition:color .3s,background .3s}
+nav a:hover{color:var(--paper);background:rgba(255,255,255,.06)}
+nav a.cta{color:var(--ink);background:var(--paper);font-weight:700}
+nav a.cta:hover{background:var(--mint)}
+
+/* ===== Герой ===== */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding-top:120px;padding-bottom:60px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:13px;color:var(--mint);letter-spacing:.14em;text-transform:uppercase;margin-bottom:26px}
+.eyebrow::before{content:"";width:28px;height:2px;background:var(--mint);box-shadow:0 0 14px var(--mint)}
+h1{font-size:clamp(46px,9vw,128px);line-height:.92;margin:0;font-weight:900;letter-spacing:-.035em}
+h1 .line{display:block;overflow:hidden;padding-bottom:.06em}
+h1 .line > span{display:inline-block;transform:translateY(105%);transition:transform 1.1s var(--ease)}
+.loaded h1 .line > span{transform:none}
+h1 .line:nth-child(2) > span{transition-delay:.12s}
+h1 .line:nth-child(3) > span{transition-delay:.24s}
+.rot{display:inline-block;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900;white-space:nowrap;padding-bottom:.08em}
+.rot.flip{animation:flipIn .7s var(--ease)}
+@keyframes flipIn{from{opacity:0;transform:translateY(30px) skewY(3deg)}to{opacity:1;transform:none}}
+.sub{max-width:520px;font-size:clamp(16px,1.6vw,19px);line-height:1.6;color:var(--muted);margin:32px 0 36px;opacity:0;transform:translateY(20px);transition:all 1s var(--ease) .5s}
+.loaded .sub{opacity:1;transform:none}
+.actions{display:flex;gap:14px;flex-wrap:wrap;opacity:0;transition:opacity 1s .8s}
+.loaded .actions{opacity:1}
+.magnet{display:inline-flex;align-items:center;gap:12px;padding:18px 28px;border-radius:999px;font-weight:800;font-size:16px;text-decoration:none;border:0;cursor:pointer;transition:transform .35s var(--ease),box-shadow .35s;will-change:transform}
+.magnet.primary{background:var(--paper);color:var(--ink)}
+.magnet.primary:hover{box-shadow:0 0 0 6px rgba(94,242,194,.25),0 20px 60px rgba(94,242,194,.25)}
+.magnet.ghost{color:var(--paper);border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.magnet.ghost:hover{border-color:var(--lilac);background:rgba(167,139,250,.1)}
+.arrow{display:inline-block;transition:transform .4s var(--ease)}
+.magnet:hover .arrow{transform:translateX(6px)}
+.scroll-cue{position:absolute;bottom:34px;left:6vw;font-size:12px;letter-spacing:.2em;color:var(--muted);display:flex;align-items:center;gap:12px}
+.scroll-cue b{width:1px;height:46px;background:linear-gradient(var(--mint),transparent);animation:drip 2s infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ===== Бегущая строка ===== */
+.ticker{overflow:hidden;border-block:1px solid var(--line);background:rgba(21,18,46,.5);padding:20px 0;position:relative;z-index:2}
+.ticker-track{display:flex;gap:56px;width:max-content;animation:tick 48s linear infinite}
+.ticker span{font-size:clamp(22px,3vw,34px);font-weight:800;color:transparent;-webkit-text-stroke:1px rgba(246,243,255,.45);white-space:nowrap}
+.ticker span:nth-child(3n+1){-webkit-text-stroke:0;color:var(--amber)}
+.ticker span:nth-child(3n+2){-webkit-text-stroke:0;color:var(--mint)}
+@keyframes tick{to{transform:translateX(-50%)}}
+
+/* ===== Секции ===== */
+section.block{padding:130px 0;position:relative}
+.label{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--lilac);margin-bottom:18px}
+h2{font-size:clamp(34px,5.4vw,70px);line-height:1;margin:0 0 20px;font-weight:850;letter-spacing:-.025em}
+p.lead{font-size:clamp(16px,1.5vw,19px);color:var(--muted);line-height:1.65;max-width:600px;margin:0}
+.reveal{opacity:0;transform:translateY(50px);transition:opacity 1.1s var(--ease),transform 1.1s var(--ease);transition-delay:var(--d,0s)}
+.reveal.in{opacity:1;transform:none}
+
+/* ===== Пайплайн: прогресс по прокрутке ===== */
+.pipe{position:relative;display:grid;grid-template-columns:1fr 1.2fr;gap:70px;align-items:start}
+.pipe-side{position:sticky;top:130px}
+.bar{height:6px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:34px}
+.bar i{display:block;height:100%;width:0;background:var(--grad);border-radius:6px;box-shadow:0 0 18px var(--lilac)}
+.steps{display:flex;flex-direction:column;gap:26px}
+.step{padding:30px;border-radius:26px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.035),rgba(255,255,255,.01));transition:all .6s var(--ease);opacity:.35;transform:scale(.98)}
+.step.active{opacity:1;transform:none;border-color:rgba(94,242,194,.45);box-shadow:0 30px 80px rgba(94,242,194,.08)}
+.step .num{font-size:14px;font-weight:800;color:var(--amber);margin-bottom:12px}
+.step h3{margin:0 0 8px;font-size:26px;letter-spacing:-.01em}
+.step p{margin:0;color:var(--muted);line-height:1.6}
+
+/* ===== Сетка агентов (бенто) ===== */
+.bento{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:118px;gap:14px;margin-top:50px}
+.tile{position:relative;border-radius:22px;padding:18px;background:var(--ink2);border:1px solid var(--line);overflow:hidden;transition:transform .5s var(--ease),border-color .4s;cursor:pointer}
+.tile:hover{transform:translateY(-6px) rotate(-.4deg);border-color:var(--lilac)}
+.tile.big{grid-column:span 2;grid-row:span 2}
+.tile.wide{grid-column:span 2}
+.tile .nm{font-weight:800;font-size:16px}
+.tile .rl{font-size:13px;color:var(--muted);margin-top:4px}
+.tile .st{position:absolute;right:16px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--c,#555);box-shadow:0 0 0 0 var(--c);animation:pulse 2.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 60%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+.tile .glyph{position:absolute;right:-10px;bottom:-16px;font-size:88px;opacity:.12;transition:transform .6s var(--ease)}
+.tile:hover .glyph{transform:rotate(-12deg) scale(1.1)}
+.tile .task{position:absolute;left:18px;bottom:16px;font-size:12px;color:var(--amber);opacity:0;transform:translateY(8px);transition:all .5s var(--ease)}
+.tile.busy .task{opacity:1;transform:none}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:26px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
+
+/* ===== Голос и композер ===== */
+.voice{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.composer{zoom:.5;background:var(--ink2);border:1px solid var(--line);border-radius:30px;padding:28px;position:relative;overflow:hidden}
+.composer::before{content:"";position:absolute;width:340px;height:340px;right:-120px;top:-120px;border-radius:50%;background:radial-gradient(circle,rgba(255,122,89,.25),transparent 70%);pointer-events:none}
+#wave{width:100%;height:110px;display:block}
+textarea{width:100%;min-height:110px;margin-top:14px;background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px;font:inherit;font-size:17px;line-height:1.5;resize:none;transition:border-color .3s,box-shadow .3s}
+textarea:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 4px rgba(94,242,194,.12)}
+.ctrl{display:flex;gap:12px;margin-top:16px;align-items:center;flex-wrap:wrap}
+#mic{width:25px;height:25px;border-radius:50%;border:1px solid rgba(94,242,194,.35);background:radial-gradient(circle at 30% 25%,rgba(94,242,194,.28),rgba(167,139,250,.18) 70%);color:var(--mint);display:grid;place-items:center;cursor:pointer;flex:none;box-shadow:0 0 0 0 rgba(94,242,194,.0);transition:transform .3s var(--ease),border-color .3s,box-shadow .3s,background .3s}
+#mic svg{width:10px;height:10px;transition:transform .3s var(--ease)}
+#mic:hover{transform:scale(1.07);border-color:var(--mint);box-shadow:0 0 22px rgba(94,242,194,.35)}
+#mic .stop{display:none}
+#mic.on{background:var(--mint);color:var(--ink);border-color:var(--mint);animation:micRing 1.6s infinite}
+#mic.on .mic-ic{display:none}
+#mic.on .stop{display:block}
+@keyframes micRing{0%{box-shadow:0 0 0 0 rgba(94,242,194,.55)}100%{box-shadow:0 0 0 14px rgba(94,242,194,0)}}
+#hint{font-size:13px;color:var(--muted);flex:1;min-width:160px}
+#send{padding:16px 24px;border-radius:999px;border:0;background:var(--mint);color:var(--ink);font-weight:800;cursor:pointer;transition:transform .3s var(--ease),opacity .3s}
+#send:disabled{opacity:.35;cursor:default}
+#send:not(:disabled):hover{transform:translateY(-3px)}
+.feed{display:flex;flex-direction:column;gap:12px;max-height:340px;overflow:auto;padding-right:4px}
+.feed-item{background:linear-gradient(120deg,rgba(255,122,89,.12),rgba(167,139,250,.1));border:1px solid var(--line);border-radius:20px;padding:16px 18px;animation:slideIn .7s var(--ease)}
+@keyframes slideIn{from{opacity:0;transform:translateX(30px) scale(.97)}to{opacity:1;transform:none}}
+.feed-item .m{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+.feed-item .t{font-size:16px;line-height:1.5}
+.feed-item .s{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;color:var(--ink);background:var(--amber);padding:4px 10px;border-radius:999px}
+.feed-empty{color:var(--muted);font-size:15px;padding:30px 10px;border:1px dashed var(--line);border-radius:20px;text-align:center}
+
+/* ===== Финал ===== */
+.final{text-align:center;padding:160px 0 120px}
+.final h2{font-size:clamp(44px,8vw,110px);letter-spacing:-.04em}
+.final h2 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+footer{padding:40px 0 60px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+/* ===== Адаптив ===== */
+@media (max-width:860px){
+  .pipe,.voice{grid-template-columns:1fr;gap:40px}
+  .pipe-side{position:static}
+  .bento{grid-template-columns:repeat(2,1fr);grid-auto-rows:110px}
+  .tile.big{grid-column:span 2;grid-row:span 1}
+  nav a:not(.cta){display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .reveal,.sub,.actions{opacity:1;transform:none}
+  h1 .line > span{transform:none}
+}
+#coordNote{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:19;font-size:13px;color:#f6f3ff;background:rgba(15,12,34,.7);border:1px solid rgba(167,139,250,.25);padding:8px 16px;border-radius:999px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transition:opacity .6s;pointer-events:none;white-space:nowrap}
+#coordNote.show{opacity:1}
+#agentView{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .6s ease;background:linear-gradient(transparent 25%,rgba(7,6,15,.7) 75%)}
+#agentView.open{opacity:1;pointer-events:auto}
+.av-card{width:min(480px,calc(100% - 28px));margin-bottom:26px;background:rgba(21,18,46,.86);border:1px solid var(--line);border-radius:26px;padding:22px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transform:translateY(30px);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+#agentView.open .av-card{transform:none}
+.av-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.av-close{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:7px 14px;cursor:pointer;font-size:13px}
+.av-close:hover{color:var(--paper);border-color:var(--mint)}
+.av-tag{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--lilac)}
+#avName{font-size:30px;margin:4px 0 4px;font-weight:850;letter-spacing:-.02em}
+#avRole{margin:0 0 12px;color:var(--muted);font-size:15px}
+#avStatus{display:inline-block;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;color:var(--ink);margin-bottom:14px}
+#avText{width:100%;min-height:90px;background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;font:inherit;font-size:15px;resize:none}
+#avText:focus{outline:none;border-color:var(--mint)}
+#avSend{margin-top:10px;width:100%;padding:13px;border-radius:999px;border:0;background:var(--mint);color:var(--ink);font-weight:800;font-size:15px;cursor:pointer}
+#avSend:disabled{opacity:.35;cursor:default}
+#avLog{margin-top:14px;display:flex;flex-direction:column;gap:8px;max-height:150px;overflow:auto}
+#avLog div{font-size:13px;color:var(--muted);background:rgba(255,255,255,.04);border-radius:12px;padding:9px 12px;line-height:1.45}
+#avLog b{color:var(--paper);font-weight:600}
+.composer #mic{zoom:3}
+.composer textarea{zoom:2.2}
+.composer #hint{zoom:2}
+.feed-item .ans{margin-top:10px;font-size:14px;line-height:1.5;color:var(--muted);white-space:pre-wrap}
+.auto-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:30px}
+.auto-form textarea{grid-column:1 / -1;min-height:90px;background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;font:inherit;font-size:15px;resize:vertical}
+.auto-form select,.auto-form input[type=text],.auto-form input:not([type]){background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;font-size:14px}
+.auto-form input[type=checkbox]{accent-color:#5ef2c2;width:18px;height:18px}
+.auto-tg{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}
+#autoCreate{grid-column:1 / -1;padding:14px;border-radius:999px;border:0;background:var(--mint);color:var(--ink);font-weight:800;font-size:15px;cursor:pointer}
+#autoCreate:disabled{opacity:.4;cursor:default}
+#autoStatus{grid-column:1 / -1;font-size:13px;color:var(--muted);min-height:18px}
+.auto-list{display:flex;flex-direction:column;gap:12px;margin-top:26px}
+.auto-item{background:var(--ink2);border:1px solid var(--line);border-radius:20px;padding:16px 18px}
+.auto-item .h{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted);margin-bottom:6px}
+.auto-item .p{font-size:15px;line-height:1.5}
+.auto-item .btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.auto-item button{background:transparent;border:1px solid var(--line);color:var(--paper);border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer}
+.auto-item button:hover{border-color:var(--mint)}
+@media (max-width:860px){.auto-form{grid-template-columns:1fr}}
+#authGate{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(7,6,15,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#authGate[hidden]{display:none}
+.auth-card{width:min(360px,calc(100% - 32px));background:var(--ink2);border:1px solid var(--line);border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:12px}
+.auth-card h2{margin:0 0 4px;font-size:24px}
+.auth-card input{background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:14px;padding:13px 14px;font:inherit;font-size:15px}
+.auth-card input:focus{outline:none;border-color:var(--mint)}
+.auth-card .primary{padding:14px;border-radius:999px;border:0;background:var(--mint);color:var(--ink);font-weight:800;font-size:15px;cursor:pointer}
+.auth-card .link{background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;padding:4px}
+.auth-card #authError{margin:0;font-size:13px;color:var(--coral);min-height:16px}
+.logout-btn{margin-top:14px;background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer}
+.logout-btn:hover{color:var(--paper);border-color:var(--mint)}
+.cc-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.cc-links a{color:var(--paper);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:14px}
+.cc-links a:hover{border-color:var(--mint)}
+.vault-form{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:center;margin-top:26px}
+.vault-form input[type=file]{color:var(--muted);font-size:14px}
+.vault-form select{background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;font-size:14px}
+.vault-form button{padding:12px 20px;border-radius:999px;border:0;background:var(--mint);color:var(--ink);font-weight:800;cursor:pointer}
+.vault-form button:disabled{opacity:.4;cursor:default}
+#vaultStatus{grid-column:1 / -1;font-size:13px;color:var(--muted);min-height:18px}
+.vault-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:20px}
+.vault-item{background:var(--ink2);border:1px solid var(--line);border-radius:18px;padding:14px}
+.vault-item .n{font-size:14px;font-weight:700;word-break:break-word}
+.vault-item .meta{font-size:12px;color:var(--muted);margin-top:4px}
+.vault-item .btns{display:flex;gap:8px;margin-top:10px}
+.vault-item button{background:transparent;border:1px solid var(--line);color:var(--paper);border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer}
+.vault-item button:hover{border-color:var(--mint)}
+@media (max-width:860px){.vault-form{grid-template-columns:1fr}}
+#feed{display:none!important}
+.chat-shell{display:grid;grid-template-columns:270px 1fr;height:min(72vh,660px);border:1px solid var(--line);border-radius:24px;overflow:hidden;background:var(--ink2);margin-top:26px}
+.chat-side{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.chat-side .new{margin:12px;padding:11px;border-radius:999px;border:0;background:var(--mint);color:var(--ink);font-weight:800;cursor:pointer}
+#chatList{overflow:auto;flex:1}
+.chat-item{padding:12px 14px;border-top:1px solid var(--line);cursor:pointer}
+.chat-item:hover{background:rgba(255,255,255,.03)}
+.chat-item.on{background:rgba(94,242,194,.09)}
+.chat-item .ct{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-item .cm{font-size:12px;color:var(--muted);margin-top:3px}
+.chat-main{display:flex;flex-direction:column;min-height:0;min-width:0}
+.chat-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+#chatTitle{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chatAgent{background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px}
+.chat-msgs{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:80%;padding:12px 15px;border-radius:18px;font-size:15px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.msg.me{align-self:flex-end;background:rgba(167,139,250,.2)}
+.msg.ag{align-self:flex-start;background:#0a0920;border:1px solid var(--line)}
+.msg .t{font-size:11px;color:var(--muted);margin-top:6px}
+.chat-input{display:flex;gap:10px;padding:12px;border-top:1px solid var(--line);align-items:flex-end}
+.chat-input textarea{flex:1;min-height:52px;max-height:160px;background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font:inherit;font-size:15px;resize:vertical}
+.chat-input button{padding:13px 20px;border-radius:999px;border:0;background:var(--mint);color:var(--ink);font-weight:800;cursor:pointer}
+@media (max-width:760px){.chat-shell{grid-template-columns:1fr;height:auto}.chat-side{max-height:200px;border-right:0;border-bottom:1px solid var(--line)}.msg{max-width:92%}}
+
+.cc-hero{padding-top:120px;padding-bottom:20px}
+.cc-hero h1{font-size:clamp(38px,6vw,78px);margin:0}
+.cc-hero .back{display:inline-block;margin-bottom:22px;color:var(--muted);text-decoration:none;font-size:14px}
+.cc-hero .back:hover{color:var(--paper)}
+.cc-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 8px}
+.cc-tabs button{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:10px 18px;font-size:14px;cursor:pointer}
+.cc-tabs button.on{background:var(--paper);color:var(--ink);border-color:var(--paper);font-weight:700}
+.cc-pane{display:none}
+.cc-pane.on{display:block}
+.ag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:20px}
+.ag-card{background:var(--ink2);border:1px solid var(--line);border-radius:22px;padding:20px;cursor:pointer;transition:transform .4s var(--ease),border-color .3s}
+.ag-card:hover{transform:translateY(-4px);border-color:var(--lilac)}
+.ag-card.on{border-color:var(--mint)}
+.ag-card .nm{font-size:18px;font-weight:800}
+.ag-card .rl{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.45}
+.ag-card .cnt{display:inline-block;margin-top:12px;font-size:12px;font-weight:700;background:rgba(94,242,194,.14);color:var(--mint);padding:5px 11px;border-radius:999px}
+.panel{background:var(--ink2);border:1px solid var(--line);border-radius:26px;padding:26px;margin-top:22px}
+.panel h3{margin:0 0 6px;font-size:22px}
+.panel .sub{color:var(--muted);font-size:14px;margin:0 0 18px;line-height:1.5}
+.sk-list{display:flex;flex-direction:column;gap:10px;margin-bottom:24px}
+.sk{display:flex;justify-content:space-between;align-items:center;gap:14px;background:#0a0920;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.sk .n{font-weight:700;font-size:15px}
+.sk .d{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.45}
+.sk .tg{flex:none;background:transparent;border:1px solid var(--line);color:var(--paper);border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer}
+.sk .tg.off{color:var(--muted)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid .full{grid-column:1 / -1}
+.fi{background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;font-size:14px;width:100%}
+textarea.fi{min-height:120px;resize:vertical}
+.btn{padding:13px 20px;border-radius:999px;border:0;background:var(--mint);color:var(--ink);font-weight:800;font-size:14px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--paper);border:1px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.msg-line{font-size:13px;color:var(--muted);min-height:18px;margin-top:10px}
+.plg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:20px}
+.plg{background:var(--ink2);border:1px solid var(--line);border-radius:22px;padding:20px}
+.plg .nm{font-size:17px;font-weight:800}
+.plg .d{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.5}
+.plg .st{display:inline-block;margin-top:12px;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;background:#1f1a40;color:var(--lilac)}
+.plg .st.ok{background:rgba(94,242,194,.14);color:var(--mint)}
+.plg .btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.token-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.token-row input{max-width:340px}
+@media (max-width:760px){.form-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<main>
+  <section class="cc-hero wrap">
+    <a class="back" href="/">← на главную</a>
+    <div class="label">Центр управления</div>
+    <h1>Агенты, навыки и плагины</h1>
+    <div class="cc-tabs" role="tablist">
+      <button class="on" data-tab="agents" type="button">Агенты и обучение</button>
+      <button data-tab="plugins" type="button">Плагины</button>
+      <button data-tab="settings" type="button">Настройки</button>
+      <button data-tab="memory" type="button">Память</button>
+      <button data-tab="knowledge" type="button">База знаний</button>
+    </div>
+  </section>
+
+  <section class="block wrap" style="padding-top:20px">
+    <div class="cc-pane on" id="pane-agents">
+      <p class="lead">Выберите агента, чтобы посмотреть его навыки, включить или выключить их и добавить новый навык: инструкцию, по которой агент будет работать.</p>
+      <div class="ag-grid" id="agGrid"></div>
+      <div class="panel" id="agPanel" hidden>
+        <h3 id="agTitle"></h3>
+        <p class="sub" id="agRole"></p>
+        <div class="sk-list" id="skList"></div>
+        <h3 style="font-size:18px">Обучить агента новому навыку</h3>
+        <p class="sub">Опишите, что агент должен уметь. Инструкция — главное: агент будет выполнять её при подходящих задачах.</p>
+        <form class="form-grid" id="skForm" onsubmit="return false">
+          <input class="fi" id="skName" placeholder="Название навыка, например «Поиск билетов»" maxlength="120">
+          <input class="fi" id="skCat" placeholder="Категория, например tickets" maxlength="80">
+          <input class="fi full" id="skDesc" placeholder="Краткое описание" maxlength="500">
+          <textarea class="fi full" id="skInstr" placeholder="Инструкция для агента: что делать, в каком порядке, что проверять и как отвечать" maxlength="12000"></textarea>
+          <input class="fi full" id="skKeys" placeholder="Ключевые слова через запятую, например: билет, поезд, рейс">
+          <div class="full"><button class="btn" id="skSave" type="button">Сохранить навык</button></div>
+        </form>
+        <div class="msg-line" id="skMsg" role="status"></div>
+        <h3 style="font-size:18px;margin-top:28px">Обучение агента</h3>
+        <p class="sub">Правила, примеры идеальных ответов и отзывы пользователей. Агент учитывает их в каждом новом ответе.</p>
+        <div class="sk-list" id="trRules"></div>
+        <div class="form-grid">
+          <input class="fi full" id="trRule" placeholder="Новое правило, например: всегда указывай, откуда взята цена" maxlength="1000">
+          <div class="full"><button class="btn ghost" id="trRuleSave" type="button">Добавить правило</button></div>
+        </div>
+        <h3 style="font-size:16px;margin-top:24px">Примеры идеальных ответов</h3>
+        <div class="sk-list" id="trExamples"></div>
+        <div class="form-grid">
+          <input class="fi" id="exReq" placeholder="Вопрос пользователя" maxlength="4000">
+          <input class="fi" id="exCat" placeholder="Категория (необязательно)" maxlength="64">
+          <textarea class="fi full" id="exAns" placeholder="Как агент должен ответить" maxlength="8000"></textarea>
+          <div class="full"><button class="btn ghost" id="exSave" type="button">Сохранить пример</button></div>
+        </div>
+        <h3 style="font-size:16px;margin-top:24px">Отзывы</h3>
+        <div class="sub" id="trStats"></div>
+        <div style="margin-top:12px"><button class="btn" id="trImprove" type="button">Обучить по отзывам</button></div>
+        <div class="msg-line" id="trMsg" role="status"></div>
+      </div>
+    </div>
+
+    <div class="cc-pane" id="pane-settings">
+      <p class="lead">Как устроена платформа сейчас: модель ИИ, инструменты агентов и расписания.</p>
+      <div class="sk-list" id="stList"></div>
+    </div>
+
+    <div class="cc-pane" id="pane-memory">
+      <p class="lead">Факты о вас, которые агенты используют в ответах. Их можно посмотреть и очистить.</p>
+      <div class="sk-list" id="memList"></div>
+      <div style="margin-top:14px"><button class="btn ghost" id="memClear" type="button">Очистить память</button></div>
+      <div class="msg-line" id="memMsg" role="status"></div>
+    </div>
+
+    <div class="cc-pane" id="pane-knowledge">
+      <p class="lead">Документы, по которым агенты отвечают: прайс, правила, описания. Загруженные файлы доступны только вашему аккаунту.</p>
+      <form class="form-grid" id="kbForm" onsubmit="return false">
+        <input class="fi full" type="file" id="kbFile" multiple accept=".pdf,.doc,.docx,.txt,.md,.csv,.xlsx,.png,.jpg,.jpeg">
+        <div class="full"><button class="btn ghost" id="kbUpload" type="button">Загрузить файлы</button></div>
+      </form>
+      <div class="sk-list" id="kbList" style="margin-top:18px"></div>
+      <div class="msg-line" id="kbMsg" role="status"></div>
+    </div>
+
+    <div class="cc-pane" id="pane-plugins">
+      <p class="lead">Плагины подключают агентов к внешним сервисам. Подключать и отключать может только администратор: введите его токен.</p>
+      <div class="token-row">
+        <input class="fi" type="password" id="plgToken" placeholder="Токен администратора плагинов" autocomplete="off">
+        <button class="btn ghost" id="plgSaveToken" type="button">Сохранить токен на этом устройстве</button>
+      </div>
+      <div class="msg-line" id="plgMsg" role="status"></div>
+      <div class="plg-grid" id="plgGrid"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+// Фон: медленное поле звёзд, как на главной
+(function(){
+  const c = document.getElementById('bg'), ctx = c.getContext('2d');
+  let W, H, stars = [];
+  function size(){ W = c.width = innerWidth; H = c.height = innerHeight;
+    stars = Array.from({length: Math.round(W*H/3000)}, () => ({x: Math.random()*W, y: Math.random()*H, s: .3 + Math.random()*1.4, b: .3 + Math.random()*.7, sp: .05 + Math.random()*.2}));
+  }
+  addEventListener('resize', size); size();
+  (function draw(t){
+    ctx.clearRect(0,0,W,H);
+    for (const s of stars){ s.y += s.sp*.2; if (s.y > H) s.y = 0;
+      ctx.globalAlpha = s.b*(.7 + .3*Math.sin(t*.0008 + s.x)); ctx.fillStyle = '#e8e4ff';
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.s, 0, Math.PI*2); ctx.fill(); }
+    ctx.globalAlpha = 1; requestAnimationFrame(draw);
+  })(0);
+})();
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let agents = [], selectedAgent = null;
+
+// ----- Вкладки -----
+document.querySelectorAll('.cc-tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.cc-tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.cc-pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + b.dataset.tab));
+  if (b.dataset.tab === 'plugins') loadPlugins();
+  if (b.dataset.tab === 'settings') loadSettings();
+  if (b.dataset.tab === 'memory') loadMemory();
+  if (b.dataset.tab === 'knowledge') loadKnowledge();
+});
+
+// ----- Агенты и навыки -----
+async function loadAgents(){
+  const [a, s] = await Promise.all([fetch('/api/agents').then(r => r.json()), fetch('/api/skills').then(r => r.json())]);
+  agents = a.agents || [];
+  const skills = s.skills || [];
+  $('agGrid').innerHTML = '';
+  agents.forEach(ag => {
+    const count = skills.filter(k => k.agent === ag.name).length;
+    const card = document.createElement('div');
+    card.className = 'ag-card' + (selectedAgent === ag.name ? ' on' : '');
+    card.innerHTML = `<div class="nm">${esc(ag.title || ag.name)}</div><div class="rl">${esc(ag.description)}</div><span class="cnt">${count} навыков</span>`;
+    card.onclick = () => selectAgent(ag.name);
+    $('agGrid').appendChild(card);
+  });
+  if (selectedAgent) renderSkills(skills);
+}
+function selectAgent(name){
+  selectedAgent = name;
+  $('agPanel').hidden = false;
+  loadAgents();
+  loadTraining();
+  $('agPanel').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+async function renderSkills(all){
+  const ag = agents.find(a => a.name === selectedAgent);
+  $('agTitle').textContent = ag ? (ag.title || ag.name) : '';
+  $('agRole').textContent = ag ? ag.description : '';
+  const list = (all || (await fetch('/api/skills').then(r => r.json())).skills || []).filter(k => k.agent === selectedAgent);
+  $('skList').innerHTML = list.length ? '' : '<div class="sub">У агента пока нет своих навыков. Добавьте первый ниже.</div>';
+  list.forEach(k => {
+    const row = document.createElement('div');
+    row.className = 'sk';
+    row.innerHTML = `<div><div class="n">${esc(k.name)}</div><div class="d">${esc(k.description)}</div></div>
+      <button class="tg ${k.enabled ? '' : 'off'}" type="button">${k.enabled ? 'Включён' : 'Выключен'}</button>`;
+    row.querySelector('.tg').onclick = async () => {
+      await fetch('/api/skills', {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id: k.id, enabled: !k.enabled})});
+      loadAgents();
+    };
+    $('skList').appendChild(row);
+  });
+}
+$('skSave').onclick = async () => {
+  if (!selectedAgent){ $('skMsg').textContent = 'Сначала выберите агента.'; return; }
+  const body = {
+    agent: selectedAgent,
+    name: $('skName').value.trim(),
+    category: $('skCat').value.trim() || 'general',
+    description: $('skDesc').value.trim(),
+    instruction: $('skInstr').value.trim(),
+    keywords: $('skKeys').value.split(',').map(x => x.trim()).filter(Boolean)
+  };
+  if (!body.name || !body.description || !body.instruction){ $('skMsg').textContent = 'Заполните название, описание и инструкцию.'; return; }
+  $('skSave').disabled = true;
+  try {
+    const res = await fetch('/api/skills', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || 'Не сохранилось');
+    ['skName','skCat','skDesc','skInstr','skKeys'].forEach(id => $(id).value = '');
+    $('skMsg').textContent = 'Навык сохранён. Агент будет использовать его в подходящих задачах.';
+    loadAgents();
+  } catch (err) {
+    $('skMsg').textContent = err.message;
+  } finally { $('skSave').disabled = false; }
+};
+
+// ----- Плагины -----
+function adminHeaders(){
+  const t = sessionStorage.getItem('plg_token') || '';
+  return t ? {'X-Plugin-Admin-Token': t} : {};
+}
+$('plgSaveToken').onclick = () => {
+  const t = $('plgToken').value.trim();
+  if (t) sessionStorage.setItem('plg_token', t);
+  $('plgMsg').textContent = t ? 'Токен сохранён на время этой сессии браузера.' : 'Введите токен.';
+  loadPlugins();
+};
+async function plgAction(id, action){
+  const res = await fetch(`/api/plugins/${id}/${action}`, {method:'POST', headers: adminHeaders()});
+  const data = await res.json().catch(() => ({}));
+  $('plgMsg').textContent = res.ok ? 'Готово.' : (data.detail || 'Не получилось');
+  loadPlugins();
+}
+async function loadPlugins(){
+  const res = await fetch('/api/plugins');
+  const {plugins} = await res.json();
+  $('plgGrid').innerHTML = '';
+  if (!plugins.length){ $('plgGrid').innerHTML = '<div class="sub">Плагинов пока нет.</div>'; return; }
+  plugins.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'plg';
+    const status = p.connected ? 'подключён' : (p.enabled ? 'выключен' : 'отключён');
+    card.innerHTML = `<div class="nm">${esc(p.name)}</div><div class="d">${esc(p.description)}</div>
+      <span class="st ${p.connected ? 'ok' : ''}">${status}</span>
+      <div class="btns"><button class="btn ghost" type="button" data-a="check">Проверить</button>
+      <button class="btn" type="button" data-a="${p.connected ? 'disconnect' : 'connect'}">${p.connected ? 'Отключить' : 'Подключить'}</button></div>`;
+    card.querySelectorAll('[data-a]').forEach(b => b.onclick = () => plgAction(p.id, b.dataset.a));
+    $('plgGrid').appendChild(card);
+  });
+}
+$('plgToken').value = sessionStorage.getItem('plg_token') || '';
+
+// ----- Обучение агента -----
+function authH(){
+  const t = localStorage.getItem('home_token');
+  return t ? {'Authorization': 'Bearer ' + t} : {};
+}
+async function authJson(url, opts = {}){
+  const headers = Object.assign({'Content-Type': 'application/json'}, authH(), opts.headers || {});
+  const res = await fetch(url, Object.assign({}, opts, {headers}));
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || 'Не получилось. Войдите в аккаунт на главной.');
+  return data;
+}
+function trRow(title, text){
+  const row = document.createElement('div');
+  row.className = 'sk';
+  row.innerHTML = '<div><div class="n"></div><div class="d"></div></div>';
+  row.querySelector('.n').textContent = title;
+  row.querySelector('.d').textContent = text;
+  return row;
+}
+async function loadTraining(){
+  if (!selectedAgent) return;
+  $('trMsg').textContent = '';
+  try {
+    const d = await authJson('/api/training/' + encodeURIComponent(selectedAgent));
+    $('trRules').innerHTML = '';
+    const rules = [...(d.instructions || []).map(x => ['Инструкция', x]), ...(d.rules || []).map(x => ['Правило', x])];
+    if (!rules.length) $('trRules').innerHTML = '<div class="sub">Правил пока нет.</div>';
+    rules.forEach(([t, x]) => $('trRules').appendChild(trRow(t, x)));
+    $('trExamples').innerHTML = '';
+    if (!d.examples.length) $('trExamples').innerHTML = '<div class="sub">Примеров пока нет.</div>';
+    d.examples.forEach(e => $('trExamples').appendChild(trRow(e.user_request || 'Запрос', e.ideal_response || '')));
+    let stats = `Отзывов: ${d.feedback_count}, с низкой оценкой: ${d.low_ratings}.`;
+    if (d.repeated_errors && d.repeated_errors.length) stats += ` Повторяющихся ошибок: ${d.repeated_errors.length}.`;
+    $('trStats').textContent = stats;
+  } catch (err) {
+    $('trMsg').textContent = err.message;
+  }
+}
+$('trRuleSave').onclick = async () => {
+  const rule = $('trRule').value.trim();
+  if (rule.length < 3){ $('trMsg').textContent = 'Опишите правило подробнее.'; return; }
+  try {
+    await authJson('/api/training/' + encodeURIComponent(selectedAgent) + '/rules', {method: 'POST', body: JSON.stringify({rule})});
+    $('trRule').value = '';
+    $('trMsg').textContent = 'Правило добавлено.';
+    loadTraining();
+  } catch (err) { $('trMsg').textContent = err.message; }
+};
+$('exSave').onclick = async () => {
+  const body = {agent: selectedAgent, request: $('exReq').value.trim(), ideal_response: $('exAns').value.trim(), category: $('exCat').value.trim() || 'general'};
+  if (!body.request || !body.ideal_response){ $('trMsg').textContent = 'Заполните вопрос и ответ.'; return; }
+  try {
+    await authJson('/api/examples', {method: 'POST', body: JSON.stringify(body)});
+    ['exReq','exAns','exCat'].forEach(id => $(id).value = '');
+    $('trMsg').textContent = 'Пример сохранён.';
+    loadTraining();
+  } catch (err) { $('trMsg').textContent = err.message; }
+};
+$('trImprove').onclick = async () => {
+  $('trImprove').disabled = true;
+  $('trMsg').textContent = 'Обучаем агента по отзывам… это может занять до минуты.';
+  try {
+    await authJson('/api/training/' + encodeURIComponent(selectedAgent) + '/improve', {method: 'POST'});
+    $('trMsg').textContent = 'Готово: инструкции агента обновлены по отзывам.';
+    loadTraining();
+  } catch (err) { $('trMsg').textContent = err.message; }
+  finally { $('trImprove').disabled = false; }
+};
+
+// ----- Настройки и память -----
+function stRow(title, text, ok){
+  const row = document.createElement('div');
+  row.className = 'sk';
+  row.innerHTML = '<div><div class="n"></div><div class="d"></div></div><span class="tg ' + (ok ? '' : 'off') + '"></span>';
+  row.querySelector('.n').textContent = title;
+  row.querySelector('.d').textContent = text;
+  row.querySelector('.tg').textContent = ok ? 'Готово' : 'Не настроено';
+  return row;
+}
+async function loadSettings(){
+  try {
+    const d = await authJson('/api/control/settings');
+    const list = $('stList');
+    list.innerHTML = '';
+    list.appendChild(stRow('Модель ИИ', `${d.ai.provider}, модель ${d.ai.model}`, d.ai.configured));
+    list.appendChild(stRow('Поиск в интернете', 'Нужен ключ TAVILY_API_KEY в .env', d.tools.web_search));
+    list.appendChild(stRow('Telegram-бот', 'Нужен TELEGRAM_BOT_TOKEN в .env', d.tools.telegram_bot));
+    list.appendChild(stRow('Отчёты в Telegram', 'Нужен также TELEGRAM_CHAT_ID в .env', d.tools.telegram));
+    list.appendChild(stRow('Расписания агентов', 'Фоновый запуск заданий', d.scheduler_running));
+  } catch (err) { $('stList').textContent = err.message; }
+}
+async function loadMemory(){
+  $('memMsg').textContent = '';
+  try {
+    const d = await authJson('/api/control/memory');
+    const list = $('memList');
+    list.innerHTML = '';
+    const entries = Object.entries(d.facts || {});
+    if (!entries.length){ list.innerHTML = '<div class="sub">Пока ничего не запомнено.</div>'; return; }
+    entries.forEach(([k, v]) => {
+      const row = document.createElement('div');
+      row.className = 'sk';
+      row.innerHTML = '<div><div class="n"></div><div class="d"></div></div>';
+      row.querySelector('.n').textContent = k;
+      row.querySelector('.d').textContent = typeof v === 'string' ? v : JSON.stringify(v);
+      list.appendChild(row);
+    });
+  } catch (err) { $('memMsg').textContent = err.message; }
+}
+$('memClear').onclick = async () => {
+  if (!confirm('Очистить всю память о вас? Агенты перестанут учитывать сохранённые факты.')) return;
+  try {
+    await fetch('/api/control/memory', {method: 'DELETE', headers: authH()});
+    $('memMsg').textContent = 'Память очищена.';
+    loadMemory();
+  } catch (err) { $('memMsg').textContent = err.message; }
+};
+
+// ----- База знаний -----
+function kbFileRow(f){
+  const row = document.createElement('div');
+  row.className = 'sk';
+  const info = document.createElement('div');
+  info.innerHTML = '<div class="n"></div><div class="d"></div>';
+  info.querySelector('.n').textContent = f.filename;
+  info.querySelector('.d').textContent = f.category + (f.knowledge_indexed ? ' · в базе знаний' + (f.agent_id ? ' агента ' + f.agent_id : '') : ' · не в базе знаний');
+  const sel = document.createElement('select');
+  sel.className = 'fi';
+  sel.style.maxWidth = '200px';
+  sel.innerHTML = '<option value="">Все агенты</option>' + agents.map(a => `<option value="${a.name}">${a.title || a.name}</option>`).join('');
+  const add = document.createElement('button');
+  add.className = 'tg';
+  add.type = 'button';
+  add.textContent = 'В базу знаний';
+  add.onclick = async () => {
+    add.disabled = true;
+    $('kbMsg').textContent = 'Индексируем файл…';
+    try {
+      const q = sel.value ? '?agent_id=' + encodeURIComponent(sel.value) : '';
+      await authJson('/api/vault/files/' + encodeURIComponent(f.id) + '/knowledge' + q, {method: 'POST'});
+      $('kbMsg').textContent = 'Файл добавлен в базу знаний.';
+    } catch (err) { $('kbMsg').textContent = err.message; }
+    finally { add.disabled = false; loadKnowledge(); }
+  };
+  const del = document.createElement('button');
+  del.className = 'tg off';
+  del.type = 'button';
+  del.textContent = 'Удалить';
+  del.onclick = async () => {
+    if (!confirm('Удалить файл «' + f.filename + '»?')) return;
+    await fetch('/api/vault/files/' + encodeURIComponent(f.id), {method: 'DELETE', headers: authH()});
+    loadKnowledge();
+  };
+  const box = document.createElement('div');
+  box.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+  box.appendChild(sel); box.appendChild(add); box.appendChild(del);
+  row.appendChild(info); row.appendChild(box);
+  return row;
+}
+async function loadKnowledge(){
+  $('kbList').innerHTML = '';
+  try {
+    const d = await authJson('/api/vault/files');
+    if (!d.files.length){ $('kbList').innerHTML = '<div class="sub">Файлов пока нет.</div>'; return; }
+    d.files.forEach(f => $('kbList').appendChild(kbFileRow(f)));
+  } catch (err) { $('kbMsg').textContent = err.message; }
+}
+$('kbUpload').onclick = async () => {
+  const files = [...$('kbFile').files];
+  if (!files.length){ $('kbMsg').textContent = 'Выберите файлы.'; return; }
+  const fd = new FormData();
+  files.forEach(f => fd.append('files', f));
+  fd.append('category', 'База знаний');
+  $('kbUpload').disabled = true;
+  $('kbMsg').textContent = 'Загружаем…';
+  try {
+    const res = await fetch('/api/vault/files', {method: 'POST', headers: authH(), body: fd});
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Не загрузилось');
+    $('kbFile').value = '';
+    $('kbMsg').textContent = 'Загружено файлов: ' + data.files.length;
+    loadKnowledge();
+  } catch (err) { $('kbMsg').textContent = err.message; }
+  finally { $('kbUpload').disabled = false; }
+};
+
+loadAgents();
+</script>
+</body>
+</html>

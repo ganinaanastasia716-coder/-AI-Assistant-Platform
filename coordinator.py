@@ -18,6 +18,7 @@ from agents.travel_agent import TravelAgent
 from services.ai import AIService
 from learning.training_manager import TrainingManager
 from learning.feedback_manager import FeedbackManager
+from learning.examples_manager import ExamplesManager
 from learning.skills_manager import SkillsManager
 from integrations.plugin_manager import PluginError, PluginManager
 
@@ -46,7 +47,7 @@ class Coordinator:
             knowledge=self.training.knowledge,
             training_manager=self.training,
         )
-
+        self.examples = ExamplesManager(knowledge=self.training.knowledge)
         self.agents: Dict[str, Any] = {}
         self.registration_errors: Dict[str, str] = {}
         self.agent_classes = agent_classes
@@ -232,7 +233,9 @@ class Coordinator:
         training_context = self.training.build_training_context(agent_name)
         if training_context:
             lines.append(training_context)
-
+        examples_context = self.examples.build_examples_context(agent_name)
+        if examples_context:
+            lines.append(examples_context)
         build_semantic_context = getattr(
             self.training,
             "build_semantic_training_context",

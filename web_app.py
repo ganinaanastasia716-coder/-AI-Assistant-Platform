@@ -49,10 +49,23 @@ app.add_middleware(
 )
 
 coordinator = Coordinator()
+from tasks_api import create_tasks_router
+app.include_router(create_tasks_router(coordinator))
+from automation import create_automation_router, start_scheduler
+app.include_router(create_automation_router(coordinator))
+from auth import create_auth_router
+app.include_router(create_auth_router())
+from learning_api import create_learning_router
+app.include_router(create_learning_router(coordinator))
+from control_api import create_control_router
+app.include_router(create_control_router(coordinator))
+start_scheduler(coordinator)
 file_manager = FileManager(
     knowledge_base=coordinator.training.knowledge,
     memory=coordinator.memory,
 )
+from vault_api import create_vault_router
+app.include_router(create_vault_router(file_manager, coordinator.ai_service))
 
 STATIC_DIR = BASE_DIR / "static"
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -176,6 +189,16 @@ def _plugin_error(exc: Exception) -> HTTPException:
 
 @app.get("/", include_in_schema=False)
 async def index():
+    return FileResponse(STATIC_DIR / "home.html")
+
+
+@app.get("/control", include_in_schema=False)
+async def control_center():
+    return FileResponse(STATIC_DIR / "control.html")
+
+
+@app.get("/app", include_in_schema=False)
+async def classic_app():
     return FileResponse(STATIC_DIR / "index.html")
 
 

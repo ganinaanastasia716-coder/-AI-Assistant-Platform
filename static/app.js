@@ -25,6 +25,14 @@ let flowRunId = 0;
 const browserUserId = getBrowserUserId();
 let browserChatId = getBrowserChatId();
 
+function browserAuthHeaders(json = false) {
+    const headers = {};
+    const token = localStorage.getItem("home_token");
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    if (json) headers["Content-Type"] = "application/json";
+    return headers;
+}
+
 function getBrowserUserId() {
     let userId = sessionStorage.getItem("agent-pulse-user-id");
     if (!userId) {
@@ -507,10 +515,9 @@ function appendPluginConfirmation(pending) {
         try {
             const response = await fetch("/api/plugins/confirm", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: browserAuthHeaders(true),
                 body: JSON.stringify({
                     pending_id: pending.id,
-                    user_id: browserUserId,
                     approve: approved,
                 }),
             });
@@ -574,10 +581,9 @@ form.addEventListener("submit", async (event) => {
     try {
         const response = await fetch("/api/chat", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: browserAuthHeaders(true),
             body: JSON.stringify({
                 message,
-                user_id: browserUserId,
                 chat_id: browserChatId,
                 file_ids: chatFiles.map((file) => file.id),
             }),
@@ -1408,3 +1414,25 @@ document.getElementById("close-file-analysis").addEventListener("click", () => {
 
 loadChatFiles();
 loadFiles();
+
+const cheburashkaButton = document.getElementById("cheburashka-button");
+const cheburashkaSpeech = document.getElementById("cheburashka-speech");
+const cheburashkaQuotes = [
+    "Привет! Я Чебурашка — твой помощник 🐾",
+    "Давай поставим новую задачу команде!",
+    "Всё под контролем, работаем в потоке ✨",
+    "Большие уши слышат любые идеи!",
+];
+let cheburashkaSpeechTimer;
+
+cheburashkaButton?.addEventListener("click", () => {
+    const quote = cheburashkaQuotes[
+        Math.floor(Math.random() * cheburashkaQuotes.length)
+    ];
+    window.clearTimeout(cheburashkaSpeechTimer);
+    cheburashkaSpeech.textContent = quote;
+    cheburashkaSpeech.hidden = false;
+    cheburashkaSpeechTimer = window.setTimeout(() => {
+        cheburashkaSpeech.hidden = true;
+    }, 3500);
+});

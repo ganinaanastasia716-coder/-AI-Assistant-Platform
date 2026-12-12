@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from cryptography.fernet import Fernet
 
 import web_app
+import auth
 from file_storage import FileManager
 from integrations.plugin_manager import PluginManager
 from learning.skills_manager import SkillsManager
@@ -52,6 +53,12 @@ class WebAppTests(unittest.TestCase):
         self.original_coordinator = web_app.coordinator
         self.original_file_manager = web_app.file_manager
         self.temp_dir = tempfile.TemporaryDirectory()
+        self.auth_db_patch = patch.object(
+            auth,
+            "DB_PATH",
+            Path(self.temp_dir.name) / "auth.sqlite3",
+        )
+        self.auth_db_patch.start()
         self.mock_coordinator = MockCoordinator()
         self.mock_coordinator.skills_manager = SkillsManager(self.temp_dir.name)
         self.mock_coordinator.plugin_manager = PluginManager(
@@ -66,11 +73,22 @@ class WebAppTests(unittest.TestCase):
         self.client = TestClient(web_app.app)
 
     def tearDown(self):
+        self.auth_db_patch.stop()
         self.mock_coordinator.plugin_manager.close()
         self.test_file_manager.close()
         web_app.coordinator = self.original_coordinator
         web_app.file_manager = self.original_file_manager
         self.temp_dir.cleanup()
+
+    def register_auth_user(self, email="test@example.com"):
+        response = self.client.post(
+            "/api/auth/register",
+            json={"email": email, "password": "test-password"},
+        )
+        self.assertEqual(response.status_code, 201)
+        token = response.json()["token"]
+        user_id = auth.current_user_id(f"Bearer {token}")
+        return token, user_id
 
     def test_health_endpoint(self):
         response = self.client.get("/api/health")
@@ -84,11 +102,12 @@ class WebAppTests(unittest.TestCase):
         self.assertEqual(len(response.json()["agents"]), 3)
 
     def test_chat_endpoint(self):
+        token, user_id = self.register_auth_user()
         response = self.client.post(
             "/api/chat",
+            headers={"Authorization": f"Bearer {token}"},
             json={
                 "message": "Помоги с продажами",
-                "user_id": "test-user",
             },
         )
         self.assertEqual(response.status_code, 200)
@@ -96,13 +115,17 @@ class WebAppTests(unittest.TestCase):
             response.json()["response"],
             "mock-web-response",
         )
-        self.assertEqual(self.mock_coordinator.last_request["user_id"], "web:test-user")
+        self.assertEqual(
+            self.mock_coordinator.last_request["user_id"],
+            f"web:{user_id}",
+        )
 
     def test_file_upload_preview_chat_and_delete(self):
+        token, user_id = self.register_auth_user()
         uploaded = self.client.post(
             "/api/files",
             data={
-                "user_id": "test-user",
+                "user_id": user_id,
                 "purpose": "chat",
                 "chat_id": "chat-1",
             },
@@ -115,7 +138,7 @@ class WebAppTests(unittest.TestCase):
 
         preview = self.client.get(
             f"/api/files/{file_id}/preview",
-            params={"user_id": "test-user"},
+            params={"user_id": user_id},
         )
         self.assertEqual(preview.status_code, 200)
         self.assertEqual(preview.text, "Follow up with the customer.")
@@ -129,9 +152,9 @@ class WebAppTests(unittest.TestCase):
 
         chat = self.client.post(
             "/api/chat",
+            headers={"Authorization": f"Bearer {token}"},
             json={
                 "message": "Помоги с продажами",
-                "user_id": "test-user",
                 "chat_id": "chat-1",
                 "file_ids": [file_id],
             },
@@ -144,21 +167,23 @@ class WebAppTests(unittest.TestCase):
 
         deleted = self.client.delete(
             f"/api/files/{file_id}",
-            params={"user_id": "test-user"},
+            params={"user_id": user_id},
         )
         self.assertEqual(deleted.status_code, 200)
         self.assertEqual(
             self.client.get(
                 f"/api/files/{file_id}/preview",
-                params={"user_id": "test-user"},
+                params={"user_id": user_id},
             ).status_code,
             404,
         )
 
     def test_empty_chat_message(self):
+        token, _ = self.register_auth_user()
         response = self.client.post(
             "/api/chat",
-            json={"message": "   ", "user_id": "test-user"},
+            headers={"Authorization": f"Bearer {token}"},
+            json={"message": "   "},
         )
         self.assertEqual(response.status_code, 400)
 
@@ -203,71 +228,72 @@ class WebAppTests(unittest.TestCase):
         self.assertFalse(listed[0]["enabled"])
 
     def test_plugin_api_requires_admin_and_encrypts_api_key(self):
-        admin_token = "test-admin-token"
+        admin_token = "test-admin-token-" + ("x" * 32)
         encryption_key = Fernet.generate_key().decode("ascii")
+        ordinary_token, _ = self.register_auth_user("ordinary@example.com")
+        plugin_payload = {
+            "id": "test_weather",
+            "name": "Weather API",
+            "description": "Travel-only REST test integration.",
+            "protocol": "rest",
+            "auth_type": "api_key",
+            "agents": ["travel"],
+            "config": {
+                "base_url": "https://example.test/api",
+                "tools": [{
+                    "name": "weather",
+                    "description": "Get current weather.",
+                    "method": "GET",
+                    "path": "/weather",
+                    "keywords": ["погод"],
+                    "input_schema": {
+                        "type": "object",
+                        "properties": {},
+                    },
+                    "read_only": True,
+                }],
+            },
+            "auth": {"header_name": "X-Api-Key", "prefix": ""},
+        }
+        with patch.dict(os.environ, {"PLUGIN_ADMIN_TOKEN": "short"}):
+            misconfigured = self.client.post(
+                "/api/plugins",
+                json={
+                    "id": "short_token_test",
+                    "name": "Short token test",
+                    "description": "Test configuration validation.",
+                    "protocol": "mcp_stdio",
+                    "auth_type": "none",
+                    "agents": ["travel"],
+                    "config": {"command": "python3", "args": []},
+                },
+            )
+            self.assertEqual(misconfigured.status_code, 503)
         with patch.dict(os.environ, {
             "PLUGIN_ADMIN_TOKEN": admin_token,
             "PLUGIN_SECRET_KEY": encryption_key,
         }):
             unauthorized = self.client.post(
                 "/api/plugins",
-                json={
-                    "id": "test_weather",
-                    "name": "Weather API",
-                    "description": "Travel-only REST test integration.",
-                    "protocol": "rest",
-                    "auth_type": "api_key",
-                    "agents": ["travel"],
-                    "config": {
-                        "base_url": "https://example.test/api",
-                        "tools": [{
-                            "name": "weather",
-                            "description": "Get current weather.",
-                            "method": "GET",
-                            "path": "/weather",
-                            "keywords": ["погод"],
-                            "input_schema": {
-                                "type": "object",
-                                "properties": {},
-                            },
-                            "read_only": True,
-                        }],
-                    },
-                    "auth": {"header_name": "X-Api-Key", "prefix": ""},
-                },
+                json=plugin_payload,
             )
             self.assertEqual(unauthorized.status_code, 401)
+
+            ordinary_user = self.client.post(
+                "/api/plugins",
+                headers={"Authorization": f"Bearer {ordinary_token}"},
+                json=plugin_payload,
+            )
+            self.assertEqual(ordinary_user.status_code, 401)
 
             headers = {"X-Plugin-Admin-Token": admin_token}
             created = self.client.post(
                 "/api/plugins",
                 headers=headers,
-                json={
-                    "id": "test_weather",
-                    "name": "Weather API",
-                    "description": "Travel-only REST test integration.",
-                    "protocol": "rest",
-                    "auth_type": "api_key",
-                    "agents": ["travel"],
-                    "config": {
-                        "base_url": "https://example.test/api",
-                        "tools": [{
-                            "name": "weather",
-                            "description": "Get current weather.",
-                            "method": "GET",
-                            "path": "/weather",
-                            "keywords": ["погод"],
-                            "input_schema": {
-                                "type": "object",
-                                "properties": {},
-                            },
-                            "read_only": True,
-                        }],
-                    },
-                    "auth": {"header_name": "X-Api-Key", "prefix": ""},
-                },
+                json=plugin_payload,
             )
             self.assertEqual(created.status_code, 201)
+
             self.assertEqual(created.json()["plugin"]["agents"], ["travel"])
             self.assertFalse(created.json()["plugin"]["authorized"])
 
@@ -281,6 +307,41 @@ class WebAppTests(unittest.TestCase):
             listed = self.client.get("/api/plugins").json()["plugins"]
             self.assertTrue(listed[0]["authorized"])
             self.assertNotIn("test-secret-value", str(listed))
+
+    def test_plugin_confirmation_requires_authenticated_owner(self):
+        owner_token, owner_id = self.register_auth_user("owner@example.com")
+        other_token, _ = self.register_auth_user("other@example.com")
+        pending = self.mock_coordinator.plugin_manager.create_pending_action(
+            "travel",
+            f"web:{owner_id}",
+            {
+                "plugin_id": "test_plugin",
+                "name": "test_tool",
+                "description": "Test action.",
+            },
+            {},
+        )
+
+        unauthorized = self.client.post(
+            "/api/plugins/confirm",
+            json={"pending_id": pending["id"], "approve": True},
+        )
+        self.assertEqual(unauthorized.status_code, 401)
+
+        wrong_user = self.client.post(
+            "/api/plugins/confirm",
+            headers={"Authorization": f"Bearer {other_token}"},
+            json={"pending_id": pending["id"], "approve": True},
+        )
+        self.assertEqual(wrong_user.status_code, 409)
+
+        owner = self.client.post(
+            "/api/plugins/confirm",
+            headers={"Authorization": f"Bearer {owner_token}"},
+            json={"pending_id": pending["id"], "approve": False},
+        )
+        self.assertEqual(owner.status_code, 200)
+        self.assertFalse(owner.json()["approved"])
 
 
 if __name__ == "__main__":

@@ -1310,17 +1310,20 @@ class PluginManager:
             raise PluginError("Не удалось связаться с REST-сервисом.") from exc
 
     def _auth_headers(self, plugin: Dict[str, Any]) -> Dict[str, str]:
+        headers = {
+            "User-Agent": "AgentPulse/1.0 (personal assistant; contact: owner)",
+            "Accept": "application/json",
+        }
         if plugin["auth_type"] == "none":
-            return {}
+            return headers
         if plugin["auth_type"] == "api_key":
             secret = self._get_secret(plugin["id"], "api_key")
             if not secret:
                 raise PluginError("Для плагина не задан API Key.")
-            return {
-                plugin["auth"]["header_name"]:
-                    plugin["auth"].get("prefix", "") + secret
-            }
-        return {"Authorization": "Bearer " + self._oauth_access_token(plugin)}
+            headers[plugin["auth"]["header_name"]] = plugin["auth"].get("prefix", "") + secret
+            return headers
+        headers["Authorization"] = "Bearer " + self._oauth_access_token(plugin)
+        return headers
 
     def _oauth_access_token(self, plugin: Dict[str, Any]) -> str:
         token = self._get_secret(plugin["id"], "oauth_access_token")

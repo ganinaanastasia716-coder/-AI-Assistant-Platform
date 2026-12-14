@@ -100,10 +100,25 @@ def _save_report(user_id: str, agent: Optional[str], prompt: str, response: str,
         conn.commit()
 
 
+def _report_to_telegram_thread(account_id, agent, prompt, response, success):
+    """Отчёт попадает в чат «Telegram», чтобы ответ пользователя в боте относился к нему."""
+    import telegram_link
+    from tasks_api import _connect as _tasks_connect, telegram_thread_add
+
+    if not telegram_link.telegram_user_for(account_id):
+        return
+    with closing(_tasks_connect()) as conn:
+        telegram_thread_add(conn, account_id, f"[авто] {prompt}", response, success, agent=agent)
+        conn.commit()
+
+
 def run_schedule(coordinator, sched) -> dict:
     agent = sched["agent"]
     try:
-        result = coordinator.process_request(
+        from tools.context import run_as_user
+        result = run_as_user(
+            sched["user_id"],
+            coordinator.process_request,
             sched["prompt"], user_id=f"auto:{sched['user_id']}", agent_hint=agent,
         )
         success = bool(result.get("success"))
@@ -123,6 +138,7 @@ def run_schedule(coordinator, sched) -> dict:
             response += f"\n\n⚠ Не отправлено в Telegram: {tg_error}"
 
     _save_report(sched["user_id"], used_agent, sched["prompt"], response, success, trace)
+    _report_to_telegram_thread(sched["user_id"], used_agent, sched["prompt"], response, success)
     return {"success": success, "telegram_sent": sent, "telegram_error": tg_error}
 
 

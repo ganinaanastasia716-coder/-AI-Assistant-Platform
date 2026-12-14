@@ -302,6 +302,7 @@ textarea.fi{min-height:120px;resize:vertical}
       <button data-tab="plugins" type="button">Плагины</button>
       <button data-tab="settings" type="button">Настройки</button>
       <button data-tab="memory" type="button">Память</button>
+      <button data-tab="knowledge" type="button">База знаний</button>
     </div>
   </section>
 
@@ -358,6 +359,16 @@ textarea.fi{min-height:120px;resize:vertical}
       <div class="msg-line" id="memMsg" role="status"></div>
     </div>
 
+    <div class="cc-pane" id="pane-knowledge">
+      <p class="lead">Документы, по которым агенты отвечают: прайс, правила, описания. Загруженные файлы доступны только вашему аккаунту.</p>
+      <form class="form-grid" id="kbForm" onsubmit="return false">
+        <input class="fi full" type="file" id="kbFile" multiple accept=".pdf,.doc,.docx,.txt,.md,.csv,.xlsx,.png,.jpg,.jpeg">
+        <div class="full"><button class="btn ghost" id="kbUpload" type="button">Загрузить файлы</button></div>
+      </form>
+      <div class="sk-list" id="kbList" style="margin-top:18px"></div>
+      <div class="msg-line" id="kbMsg" role="status"></div>
+    </div>
+
     <div class="cc-pane" id="pane-plugins">
       <p class="lead">Плагины подключают агентов к внешним сервисам. Подключать и отключать может только администратор: введите его токен.</p>
       <div class="token-row">
@@ -366,6 +377,69 @@ textarea.fi{min-height:120px;resize:vertical}
       </div>
       <div class="msg-line" id="plgMsg" role="status"></div>
       <div class="plg-grid" id="plgGrid"></div>
+      <h3 style="font-size:18px;margin-top:28px" id="plFormTitle">Добавить плагин</h3>
+      <p class="sub">Заполните поля. Ключи и секреты сохраняются на сервере и потом не показываются.</p>
+      <div class="form-grid">
+        <input class="fi" id="plId" placeholder="Код плагина, например shop (латиница, без пробелов)" maxlength="64">
+        <input class="fi" id="plName" placeholder="Название, например Магазин шарфов" maxlength="120">
+        <input class="fi full" id="plDesc" placeholder="Описание: что умеет плагин" maxlength="1000">
+        <select class="fi" id="plProto" aria-label="Тип подключения">
+          <option value="mcp_http">Сервис по адресу (MCP по HTTP)</option>
+          <option value="rest">REST API</option>
+          <option value="mcp_stdio">Локальная программа (MCP через команду)</option>
+        </select>
+        <select class="fi" id="plAuth" aria-label="Авторизация">
+          <option value="none">Без авторизации</option>
+          <option value="api_key">Ключ API</option>
+          <option value="oauth2">Вход через OAuth 2.0</option>
+        </select>
+
+        <div class="full" id="plAddrHttp">
+          <input class="fi full" id="plEndpoint" type="url" placeholder="Адрес сервиса, например https://example.com/mcp">
+        </div>
+        <div class="full" id="plAddrRest" hidden>
+          <input class="fi" id="plBaseUrl" type="url" placeholder="Базовый адрес, например https://api.example.com">
+          <input class="fi" id="plHealth" placeholder="Путь проверки работы (необязательно), например /health">
+          <textarea class="fi full" id="plTools" placeholder='Инструменты JSON, список. Пример: [{"name": "search_issues", "method": "GET", "path": "/search/issues", "keywords": ["задача", "баг"], "input_schema": {"type": "object", "properties": {"q": {"type": "string"}}}}]' style="min-height:120px"></textarea>
+        </div>
+        <div class="full" id="plAddrStdio" hidden>
+          <input class="fi" id="plCommand" placeholder="Команда, например npx">
+          <input class="fi" id="plArgs" placeholder="Аргументы через запятую, например -y, имя-пакета">
+          <input class="fi full" id="plEnvName" placeholder="Имя переменной для ключа (необязательно), по умолчанию PLUGIN_API_KEY">
+        </div>
+
+        <div class="full" id="plAuthApi" hidden>
+          <input class="fi" id="plApiKey" type="password" placeholder="Ключ API (сохранится как секрет)" autocomplete="off">
+          <input class="fi" id="plHeader" placeholder="Заголовок, по умолчанию Authorization">
+          <input class="fi" id="plPrefix" placeholder="Префикс, по умолчанию Bearer ">
+        </div>
+        <div class="full" id="plAuthOauth" hidden>
+          <input class="fi" id="plClientId" placeholder="Client ID">
+          <input class="fi" id="plClientSecret" type="password" placeholder="Client secret (сохранится как секрет)" autocomplete="off">
+          <input class="fi" id="plAuthUrl" type="url" placeholder="Адрес входа (authorization_url)">
+          <input class="fi" id="plTokenUrl" type="url" placeholder="Адрес токена (token_url)">
+          <input class="fi full" id="plScopes" placeholder="Права через запятую (необязательно)">
+        </div>
+
+        <div class="full">
+          <div class="sub" style="margin-bottom:8px">Какие агенты будут использовать плагин:</div>
+          <div id="plAgentsBox" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+        </div>
+
+        <div class="full" style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn" id="plSave" type="button">Сохранить плагин</button>
+          <button class="btn ghost" id="plCancel" type="button" hidden>Отмена</button>
+        </div>
+      </div>
+      <div class="msg-line" id="plFormMsg" role="status"></div>
+
+      <h3 style="font-size:18px;margin-top:28px">Ждут вашего подтверждения</h3>
+      <p class="sub">Действия, которые плагин подготовил от вашего имени. Без вашего «Подтвердить» они не выполняются.</p>
+      <div class="sk-list" id="pendList"></div>
+      <h3 style="font-size:18px;margin-top:28px">Журнал вызовов</h3>
+      <p class="sub">Нужен токен администратора, введённый выше.</p>
+      <div><button class="btn ghost" id="callsLoad" type="button">Показать журнал</button></div>
+      <div class="sk-list" id="callsList" style="margin-top:12px"></div>
     </div>
   </section>
 </main>
@@ -399,6 +473,7 @@ document.querySelectorAll('.cc-tabs button').forEach(b => b.onclick = () => {
   if (b.dataset.tab === 'plugins') loadPlugins();
   if (b.dataset.tab === 'settings') loadSettings();
   if (b.dataset.tab === 'memory') loadMemory();
+  if (b.dataset.tab === 'knowledge') loadKnowledge();
 });
 
 // ----- Агенты и навыки -----
@@ -483,6 +558,237 @@ async function plgAction(id, action){
   $('plgMsg').textContent = res.ok ? 'Готово.' : (data.detail || 'Не получилось');
   loadPlugins();
 }
+async function plgSecret(id){
+  const name = prompt('Название секрета, например API_KEY');
+  if (!name) return;
+  const value = prompt('Значение секрета. Оно сохранится на сервере и больше не будет показано.');
+  if (!value) return;
+  const res = await fetch(`/api/plugins/${id}/secret`, {
+    method: 'PUT',
+    headers: Object.assign({'Content-Type': 'application/json'}, adminHeaders()),
+    body: JSON.stringify({name, value})
+  });
+  const data = await res.json().catch(() => ({}));
+  $('plgMsg').textContent = res.ok ? 'Секрет сохранён.' : (data.detail || 'Не получилось');
+}
+async function plgOAuth(id){
+  const res = await fetch(`/api/plugins/${id}/oauth/start`, {method:'POST', headers: adminHeaders()});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok){ $('plgMsg').textContent = data.detail || 'Не получилось'; return; }
+  window.open(data.authorization_url, '_blank');
+  $('plgMsg').textContent = 'Откройте страницу входа в сервисе и разрешите доступ, затем вернитесь сюда.';
+}
+async function loadPending(){
+  const box = $('pendList');
+  box.innerHTML = '';
+  try {
+    const d = await authJson('/api/control/plugins/pending');
+    if (!d.pending.length){ box.innerHTML = '<div class="sub">Сейчас ничего не ждёт подтверждения.</div>'; return; }
+    d.pending.forEach(p => {
+      const row = document.createElement('div');
+      row.className = 'sk';
+      row.innerHTML = '<div><div class="n"></div><div class="d"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="tg" type="button" data-a="1">Подтвердить</button><button class="tg off" type="button" data-a="0">Отклонить</button></div>';
+      row.querySelector('.n').textContent = `${p.plugin_id}: ${p.tool_name}`;
+      row.querySelector('.d').textContent = `Агент ${p.agent}. Параметры: ${p.arguments}`;
+      row.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+        try {
+          await authJson('/api/control/plugins/confirm', {method:'POST', body: JSON.stringify({pending_id: p.id, approve: b.dataset.a === '1'})});
+          loadPending();
+        } catch (err) { $('plgMsg').textContent = err.message; }
+      });
+      box.appendChild(row);
+    });
+  } catch (err) { box.textContent = err.message; }
+}
+async function loadCalls(){
+  const box = $('callsList');
+  box.innerHTML = '';
+  const res = await fetch('/api/plugins/calls?limit=30', {headers: adminHeaders()});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok){ box.innerHTML = `<div class="sub">${data.detail || 'Нужен токен администратора.'}</div>`; return; }
+  const calls = data.calls || [];
+  if (!calls.length){ box.innerHTML = '<div class="sub">Вызовов пока не было.</div>'; return; }
+  calls.forEach(c => {
+    const row = document.createElement('div');
+    row.className = 'sk';
+    row.innerHTML = '<div><div class="n"></div><div class="d"></div></div>';
+    row.querySelector('.n').textContent = `${c.plugin_id}: ${c.tool_name} · ${c.status}`;
+    row.querySelector('.d').textContent = `${c.agent} · ${c.created_at}`;
+    box.appendChild(row);
+  });
+}
+$('callsLoad').onclick = loadCalls;
+
+let editingPluginId = null;
+
+function plShowFields(){
+  const proto = $('plProto').value, auth = $('plAuth').value;
+  $('plAddrHttp').hidden = proto !== 'mcp_http';
+  $('plAddrRest').hidden = proto !== 'rest';
+  $('plAddrStdio').hidden = proto !== 'mcp_stdio';
+  $('plAuthApi').hidden = auth !== 'api_key';
+  $('plAuthOauth').hidden = auth !== 'oauth2';
+}
+$('plProto').onchange = plShowFields;
+$('plAuth').onchange = plShowFields;
+
+function plRenderAgents(selected){
+  const box = $('plAgentsBox');
+  box.innerHTML = '';
+  agents.forEach(a => {
+    const label = document.createElement('label');
+    label.className = 'auto-tg';
+    label.innerHTML = '<input type="checkbox"> <span></span>';
+    label.querySelector('input').value = a.name;
+    label.querySelector('input').checked = selected.includes(a.name);
+    label.querySelector('span').textContent = a.title || a.name;
+    box.appendChild(label);
+  });
+}
+function plChecked(){
+  return [...$('plAgentsBox').querySelectorAll('input:checked')].map(i => i.value);
+}
+function plSplit(text){
+  return text.split(',').map(x => x.trim()).filter(Boolean);
+}
+
+function resetPluginForm(){
+  editingPluginId = null;
+  $('plFormTitle').textContent = 'Добавить плагин';
+  ['plId','plName','plDesc','plEndpoint','plBaseUrl','plHealth','plTools','plCommand','plArgs','plEnvName',
+   'plApiKey','plHeader','plPrefix','plClientId','plClientSecret','plAuthUrl','plTokenUrl','plScopes']
+    .forEach(id => $(id).value = '');
+  $('plId').disabled = false;
+  $('plProto').value = 'mcp_http';
+  $('plAuth').value = 'none';
+  plShowFields();
+  plRenderAgents([]);
+  $('plCancel').hidden = true;
+}
+$('plCancel').onclick = () => { resetPluginForm(); $('plFormMsg').textContent = ''; };
+
+function fillPluginForm(p){
+  editingPluginId = p.id;
+  $('plFormTitle').textContent = 'Изменить плагин: ' + p.name;
+  $('plId').value = p.id; $('plId').disabled = true;
+  $('plName').value = p.name || '';
+  $('plDesc').value = p.description || '';
+  if (p.protocol) $('plProto').value = p.protocol;
+  if (p.auth_type) $('plAuth').value = p.auth_type;
+  const cfg = p.config || {}, au = p.auth || {};
+  $('plEndpoint').value = cfg.endpoint || '';
+  $('plBaseUrl').value = cfg.base_url || '';
+  $('plTools').value = cfg.tools && cfg.tools.length ? JSON.stringify(cfg.tools, null, 2) : '';
+  $('plHealth').value = cfg.health_path || '';
+  $('plCommand').value = cfg.command || '';
+  $('plArgs').value = (cfg.args || []).join(', ');
+  $('plEnvName').value = cfg.api_key_env_var && cfg.api_key_env_var !== 'PLUGIN_API_KEY' ? cfg.api_key_env_var : '';
+  $('plHeader').value = au.header_name && au.header_name !== 'Authorization' ? au.header_name : '';
+  $('plPrefix').value = au.prefix && au.prefix !== 'Bearer ' ? au.prefix : '';
+  $('plClientId').value = au.client_id || '';
+  $('plAuthUrl').value = au.authorization_url || '';
+  $('plTokenUrl').value = au.token_url || '';
+  $('plScopes').value = (au.scopes || []).join(', ');
+  $('plApiKey').value = ''; $('plClientSecret').value = '';
+  plShowFields();
+  plRenderAgents(p.agents || []);
+  $('plCancel').hidden = false;
+  $('plFormMsg').textContent = 'Поля заполнены. Поправьте нужное и сохраните. Пустой ключ не меняет текущий.';
+  $('plName').scrollIntoView({behavior: 'smooth', block: 'center'});
+}
+
+async function plgEdit(id){
+  const res = await fetch('/api/control/plugins/' + encodeURIComponent(id) + '/details', {headers: adminHeaders()});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok){ $('plgMsg').textContent = data.detail || 'Нужен токен администратора.'; return; }
+  fillPluginForm(data.plugin);
+}
+function parseJsonField(text, label){
+  const t = (text || '').trim();
+  if (!t) return null;
+  try { return JSON.parse(t); } catch (e) { throw new Error(label + ': это не похоже на JSON. Проверьте кавычки и скобки.'); }
+}
+function plBuild(){
+  const proto = $('plProto').value, auth = $('plAuth').value;
+  let config = {};
+  if (proto === 'mcp_http'){
+    config = {endpoint: $('plEndpoint').value.trim(), tool_keywords: {}};
+  } else if (proto === 'rest'){
+    const tools = parseJsonField($('plTools').value, 'Инструменты');
+    config = {base_url: $('plBaseUrl').value.trim(), health_path: $('plHealth').value.trim(), tools: tools || []};
+  } else {
+    config = {command: $('plCommand').value.trim(), args: plSplit($('plArgs').value), tool_keywords: {}};
+    if ($('plEnvName').value.trim()) config.api_key_env_var = $('plEnvName').value.trim();
+  }
+  let authObj = {};
+  if (auth === 'api_key'){
+    authObj = {};
+    if ($('plHeader').value.trim()) authObj.header_name = $('plHeader').value.trim();
+    if ($('plPrefix').value) authObj.prefix = $('plPrefix').value;
+  } else if (auth === 'oauth2'){
+    authObj = {client_id: $('plClientId').value.trim(), authorization_url: $('plAuthUrl').value.trim(), token_url: $('plTokenUrl').value.trim(), scopes: plSplit($('plScopes').value)};
+  }
+  return {config, auth: authObj};
+}
+
+async function plSaveSecret(id, name, value){
+  const res = await fetch('/api/plugins/' + encodeURIComponent(id) + '/secret', {
+    method: 'PUT',
+    headers: Object.assign({'Content-Type': 'application/json'}, adminHeaders()),
+    body: JSON.stringify({name, value})
+  });
+  if (!res.ok){
+    const d = await res.json().catch(() => ({}));
+    throw new Error('Плагин сохранён, но секрет не записан: ' + (d.detail || 'ошибка'));
+  }
+}
+
+$('plSave').onclick = async () => {
+  $('plFormMsg').textContent = '';
+  const id = (editingPluginId || $('plId').value.trim()).toLowerCase();
+  const proto = $('plProto').value, auth = $('plAuth').value;
+  const agentsList = plChecked();
+  const headers = Object.assign({'Content-Type': 'application/json'}, adminHeaders());
+  let built;
+  try {
+    built = plBuild();
+    if (!id || !$('plName').value.trim()){ throw new Error('Заполните код и название плагина.'); }
+    if (proto === 'mcp_http' && !built.config.endpoint) throw new Error('Укажите адрес сервиса.');
+    if (proto === 'rest' && !built.config.base_url) throw new Error('Укажите базовый адрес REST API.');
+    if (proto === 'mcp_stdio' && !built.config.command) throw new Error('Укажите команду запуска.');
+    let res;
+    if (editingPluginId){
+      const body = {name: $('plName').value.trim(), description: $('plDesc').value.trim(), protocol: proto, auth_type: auth, agents: agentsList, config: built.config, auth: built.auth};
+      res = await fetch('/api/control/plugins/' + encodeURIComponent(id) + '/definition', {method: 'PUT', headers, body: JSON.stringify(body)});
+    } else {
+      const body = {id, name: $('plName').value.trim(), description: $('plDesc').value.trim(), protocol: proto, auth_type: auth, agents: agentsList, config: built.config, auth: built.auth};
+      res = await fetch('/api/plugins', {method: 'POST', headers, body: JSON.stringify(body)});
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok){
+      const detail = Array.isArray(data.detail) ? data.detail.map(d => d.msg).join('; ') : data.detail;
+      throw new Error(detail || 'Не сохранилось');
+    }
+    const savedId = (data.plugin && data.plugin.id) || id;
+    if (auth === 'api_key' && $('plApiKey').value.trim()) await plSaveSecret(savedId, 'api_key', $('plApiKey').value.trim());
+    if (auth === 'oauth2' && $('plClientSecret').value.trim()) await plSaveSecret(savedId, 'oauth_client_secret', $('plClientSecret').value.trim());
+    $('plFormMsg').textContent = editingPluginId ? 'Плагин изменён.' : 'Плагин добавлен. Теперь проверьте его кнопкой «Проверить».';
+    resetPluginForm();
+    loadPlugins();
+  } catch (err) {
+    $('plFormMsg').textContent = err.message;
+  }
+};
+
+plShowFields();
+plRenderAgents([]);
+
+async function deletePlugin(id){
+  if (!confirm('Удалить плагин «' + id + '»? Его секреты тоже будут удалены.')) return;
+  const res = await fetch('/api/plugins/' + encodeURIComponent(id), {method: 'DELETE', headers: adminHeaders()});
+  $('plgMsg').textContent = res.ok ? 'Плагин удалён.' : 'Не получилось удалить: проверьте токен администратора.';
+  loadPlugins();
+}
 async function loadPlugins(){
   const res = await fetch('/api/plugins');
   const {plugins} = await res.json();
@@ -494,11 +800,25 @@ async function loadPlugins(){
     const status = p.connected ? 'подключён' : (p.enabled ? 'выключен' : 'отключён');
     card.innerHTML = `<div class="nm">${esc(p.name)}</div><div class="d">${esc(p.description)}</div>
       <span class="st ${p.connected ? 'ok' : ''}">${status}</span>
-      <div class="btns"><button class="btn ghost" type="button" data-a="check">Проверить</button>
-      <button class="btn" type="button" data-a="${p.connected ? 'disconnect' : 'connect'}">${p.connected ? 'Отключить' : 'Подключить'}</button></div>`;
-    card.querySelectorAll('[data-a]').forEach(b => b.onclick = () => plgAction(p.id, b.dataset.a));
+      <div class="btns">
+        <button class="btn ghost" type="button" data-a="check">Проверить</button>
+        <button class="btn" type="button" data-a="${p.connected ? 'disconnect' : 'connect'}">${p.connected ? 'Отключить' : 'Подключить'}</button>
+        ${p.auth_type === 'api_key' || p.auth_type === 'oauth2' ? '<button class="btn ghost" type="button" data-a="secret">Секрет</button>' : ''}
+        ${p.auth_type === 'oauth2' ? '<button class="btn ghost" type="button" data-a="oauth">Войти в сервис</button>' : ''}
+        <button class="btn ghost" type="button" data-a="edit">Изменить</button>
+        <button class="btn ghost" type="button" data-a="delete">Удалить</button>
+      </div>`;
+    card.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+      const a = b.dataset.a;
+      if (a === 'secret') return plgSecret(p.id);
+      if (a === 'oauth') return plgOAuth(p.id);
+      if (a === 'edit') return plgEdit(p.id);
+      if (a === 'delete') return deletePlugin(p.id);
+      return plgAction(p.id, a);
+    });
     $('plgGrid').appendChild(card);
   });
+  loadPending();
 }
 $('plgToken').value = sessionStorage.getItem('plg_token') || '';
 
@@ -619,6 +939,74 @@ $('memClear').onclick = async () => {
     $('memMsg').textContent = 'Память очищена.';
     loadMemory();
   } catch (err) { $('memMsg').textContent = err.message; }
+};
+
+// ----- База знаний -----
+function kbFileRow(f){
+  const row = document.createElement('div');
+  row.className = 'sk';
+  const info = document.createElement('div');
+  info.innerHTML = '<div class="n"></div><div class="d"></div>';
+  info.querySelector('.n').textContent = f.filename;
+  info.querySelector('.d').textContent = f.category + (f.knowledge_indexed ? ' · в базе знаний' + (f.agent_id ? ' агента ' + f.agent_id : '') : ' · не в базе знаний');
+  const sel = document.createElement('select');
+  sel.className = 'fi';
+  sel.style.maxWidth = '200px';
+  sel.innerHTML = '<option value="">Все агенты</option>' + agents.map(a => `<option value="${a.name}">${a.title || a.name}</option>`).join('');
+  const add = document.createElement('button');
+  add.className = 'tg';
+  add.type = 'button';
+  add.textContent = 'В базу знаний';
+  add.onclick = async () => {
+    add.disabled = true;
+    $('kbMsg').textContent = 'Индексируем файл…';
+    try {
+      const q = sel.value ? '?agent_id=' + encodeURIComponent(sel.value) : '';
+      await authJson('/api/vault/files/' + encodeURIComponent(f.id) + '/knowledge' + q, {method: 'POST'});
+      $('kbMsg').textContent = 'Файл добавлен в базу знаний.';
+    } catch (err) { $('kbMsg').textContent = err.message; }
+    finally { add.disabled = false; loadKnowledge(); }
+  };
+  const del = document.createElement('button');
+  del.className = 'tg off';
+  del.type = 'button';
+  del.textContent = 'Удалить';
+  del.onclick = async () => {
+    if (!confirm('Удалить файл «' + f.filename + '»?')) return;
+    await fetch('/api/vault/files/' + encodeURIComponent(f.id), {method: 'DELETE', headers: authH()});
+    loadKnowledge();
+  };
+  const box = document.createElement('div');
+  box.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+  box.appendChild(sel); box.appendChild(add); box.appendChild(del);
+  row.appendChild(info); row.appendChild(box);
+  return row;
+}
+async function loadKnowledge(){
+  $('kbList').innerHTML = '';
+  try {
+    const d = await authJson('/api/vault/files');
+    if (!d.files.length){ $('kbList').innerHTML = '<div class="sub">Файлов пока нет.</div>'; return; }
+    d.files.forEach(f => $('kbList').appendChild(kbFileRow(f)));
+  } catch (err) { $('kbMsg').textContent = err.message; }
+}
+$('kbUpload').onclick = async () => {
+  const files = [...$('kbFile').files];
+  if (!files.length){ $('kbMsg').textContent = 'Выберите файлы.'; return; }
+  const fd = new FormData();
+  files.forEach(f => fd.append('files', f));
+  fd.append('category', 'База знаний');
+  $('kbUpload').disabled = true;
+  $('kbMsg').textContent = 'Загружаем…';
+  try {
+    const res = await fetch('/api/vault/files', {method: 'POST', headers: authH(), body: fd});
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Не загрузилось');
+    $('kbFile').value = '';
+    $('kbMsg').textContent = 'Загружено файлов: ' + data.files.length;
+    loadKnowledge();
+  } catch (err) { $('kbMsg').textContent = err.message; }
+  finally { $('kbUpload').disabled = false; }
 };
 
 loadAgents();

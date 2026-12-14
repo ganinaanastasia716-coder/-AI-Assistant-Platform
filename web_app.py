@@ -59,6 +59,12 @@ from learning_api import create_learning_router
 app.include_router(create_learning_router(coordinator))
 from control_api import create_control_router
 app.include_router(create_control_router(coordinator))
+from plugins_api import create_plugins_router
+app.include_router(create_plugins_router(lambda: _plugin_manager()))
+from voice_api import create_voice_router
+app.include_router(create_voice_router())
+from telegram_link import create_link_router
+app.include_router(create_link_router())
 start_scheduler(coordinator)
 file_manager = FileManager(
     knowledge_base=coordinator.training.knowledge,

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ассистент</title>
+<title>Главная</title>
 <style>
 /* ===== Палитра: тёмная база, коралл и лиловый, мятный акцент ===== */
 :root{
@@ -24,37 +24,18 @@ main{position:relative;z-index:2}
 .wrap{max-width:1180px;margin:0 auto;padding:0 6vw}
 
 /* ===== Навигация ===== */
-nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:20;display:flex;gap:6px;align-items:center;padding:8px 8px 8px 18px;border-radius:999px;background:rgba(21,18,46,.6);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);width:min(680px,calc(100% - 24px))}
+nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:20;display:flex;gap:6px;align-items:center;padding:8px 8px 8px 18px;border-radius:999px;background:rgba(21,18,46,.6);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);width:max-content;max-width:calc(100% - 24px)}
 nav .logo{font-weight:800;letter-spacing:.02em;margin-right:auto;font-size:15px}
 nav .logo i{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 nav a{color:var(--muted);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:999px;transition:color .3s,background .3s}
 nav a:hover{color:var(--paper);background:rgba(255,255,255,.06)}
 nav a.cta{color:var(--ink);background:var(--paper);font-weight:700}
 nav a.cta:hover{background:var(--mint)}
-.account-button{display:inline-flex;align-items:center;gap:8px;max-width:170px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.06);color:var(--paper);font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
-.account-button:hover{background:rgba(255,255,255,.1);border-color:var(--mint)}
-.account-button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
-.account-dot{width:8px;height:8px;flex:0 0 auto;border-radius:50%;background:var(--muted)}
-.account-button.signed-in .account-dot{background:var(--mint);box-shadow:0 0 10px rgba(94,242,194,.55)}
-#accountLabel{overflow:hidden;text-overflow:ellipsis}
-.account-menu{position:absolute;top:56px;right:8px;width:230px;padding:14px;border:1px solid var(--line);border-radius:18px;background:rgba(21,18,46,.96);box-shadow:0 20px 50px rgba(0,0,0,.35);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.account-menu[hidden]{display:none}
-.account-menu strong{display:block;margin-bottom:4px;font-size:14px}
-.account-menu span{display:block;overflow:hidden;color:var(--muted);font-size:12px;text-overflow:ellipsis}
-.account-menu button{width:100%;margin-top:12px;padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--paper);font:inherit;font-size:13px;cursor:pointer}
-.account-menu button:hover{border-color:var(--coral);color:var(--coral)}
-.cheb-avatar{position:relative;display:inline-flex;align-items:center;flex:0 0 auto}
-.cheb-button{position:relative;display:grid;width:42px;height:42px;padding:2px;place-items:center;overflow:hidden;border:1px solid rgba(94,242,194,.55);border-radius:50%;background:linear-gradient(135deg,rgba(167,139,250,.32),rgba(94,242,194,.22),rgba(255,122,89,.22));box-shadow:0 0 24px rgba(94,242,194,.22);cursor:pointer;transition:transform .8s var(--ease)}
-.cheb-button:hover{transform:scale(1.1) rotate(360deg)}
-.cheb-button:active{transform:scale(.95)}
-.cheb-button:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
-.cheb-aura{position:absolute;inset:0;background:linear-gradient(135deg,rgba(94,242,194,.24),rgba(167,139,250,.24));animation:chebAura 1.8s ease-in-out infinite}
-.cheb-svg{position:relative;z-index:1;width:82%;height:82%}
-.cheb-sparkle{position:absolute;right:-1px;bottom:-1px;z-index:2;display:grid;width:15px;height:15px;place-items:center;border-radius:50%;background:var(--mint);color:var(--ink);font-size:9px}
-.cheb-speech{position:absolute;left:50%;top:52px;width:max-content;max-width:240px;padding:9px 12px;transform:translateX(-50%);border:1px solid rgba(94,242,194,.5);border-radius:15px;background:rgba(21,18,46,.96);color:var(--mint);font-size:12px;font-weight:700;line-height:1.35;box-shadow:0 0 20px rgba(94,242,194,.25);animation:chebBounce .55s var(--ease)}
-.cheb-speech::before{content:"";position:absolute;left:50%;top:-5px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);border-left:1px solid rgba(94,242,194,.5);border-top:1px solid rgba(94,242,194,.5);background:rgba(21,18,46,.96)}
-@keyframes chebAura{0%,100%{opacity:.45}50%{opacity:1}}
-@keyframes chebBounce{from{opacity:0;transform:translateX(-50%) translateY(-8px)}to{opacity:1;transform:translateX(-50%)}}
+.acc-btn{color:var(--paper);background:transparent;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;margin-left:4px;white-space:nowrap}
+.acc-btn:hover{border-color:var(--mint)}
+.auth-close{background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;padding:4px;align-self:flex-end}
+#authNick{display:none}
+#authNick.show{display:block}
 
 /* ===== Герой ===== */
 .hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding-top:120px;padding-bottom:60px}
@@ -66,7 +47,9 @@ h1 .line > span{display:inline-block;transform:translateY(105%);transition:trans
 .loaded h1 .line > span{transform:none}
 h1 .line:nth-child(2) > span{transition-delay:.12s}
 h1 .line:nth-child(3) > span{transition-delay:.24s}
-.rot{display:inline-block;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900;white-space:nowrap;padding-bottom:.08em}
+.rot{display:inline-grid;vertical-align:bottom;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900;white-space:nowrap;padding-bottom:.08em}
+.rot > span{grid-area:1 / 1;justify-self:start}
+.rot-size{visibility:hidden}
 .rot.flip{animation:flipIn .7s var(--ease)}
 @keyframes flipIn{from{opacity:0;transform:translateY(30px) skewY(3deg)}to{opacity:1;transform:none}}
 .sub{max-width:520px;font-size:clamp(16px,1.6vw,19px);line-height:1.6;color:var(--muted);margin:32px 0 36px;opacity:0;transform:translateY(20px);transition:all 1s var(--ease) .5s}
@@ -246,6 +229,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .vault-item button:hover{border-color:var(--mint)}
 @media (max-width:860px){.vault-form{grid-template-columns:1fr}}
 #feed{display:none!important}
+.fb-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 6px;align-self:flex-start}
+.fb-bar button{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer}
+.fb-bar button:hover{border-color:var(--mint);color:var(--paper)}
+.fb-bar button:disabled{opacity:.4;cursor:default}
+.fb-note{font-size:12px;color:var(--muted)}
 .chat-shell{display:grid;grid-template-columns:270px 1fr;height:min(72vh,660px);border:1px solid var(--line);border-radius:24px;overflow:hidden;background:var(--ink2);margin-top:26px}
 .chat-side{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 .chat-side .new{margin:12px;padding:11px;border-radius:999px;border:0;background:var(--mint);color:var(--ink);font-weight:800;cursor:pointer}
@@ -274,7 +262,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <canvas id="bg"></canvas>
 <div id="authGate" hidden>
   <form class="auth-card" id="authForm">
+    <button class="auth-close" type="button" id="authClose">закрыть</button>
     <h2 id="authTitle">Вход</h2>
+    <input type="text" id="authNick" placeholder="Никнейм (как вас называть)" maxlength="40">
     <input type="email" id="authEmail" placeholder="Почта" required autocomplete="email">
     <input type="password" id="authPass" placeholder="Пароль (от 6 символов)" required minlength="6" autocomplete="current-password">
     <button class="primary" type="submit" id="authSubmit">Войти</button>
@@ -297,51 +287,22 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
 
 <nav>
-  <div class="cheb-avatar">
-    <div class="cheb-speech" id="chebSpeech" role="status" hidden></div>
-    <button class="cheb-button" id="chebButton" type="button"
-      aria-label="Позвать Чебурашку" title="Чебурашка — интерактивный аватар">
-      <span class="cheb-aura" aria-hidden="true"></span>
-      <svg class="cheb-svg" viewBox="0 0 100 100" fill="none"
-        xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <circle cx="22" cy="48" r="18" fill="#5ef2c2" fill-opacity=".8" stroke="#5ef2c2" stroke-width="2"/>
-        <circle cx="78" cy="48" r="18" fill="#5ef2c2" fill-opacity=".8" stroke="#5ef2c2" stroke-width="2"/>
-        <circle cx="22" cy="48" r="10" fill="#a78bfa" fill-opacity=".5"/>
-        <circle cx="78" cy="48" r="10" fill="#a78bfa" fill-opacity=".5"/>
-        <path d="M35 32C35 22 65 22 65 32V62C65 72 35 72 35 62V32Z" fill="#5ef2c2"/>
-        <circle cx="50" cy="52" r="16" fill="#ff7a59" fill-opacity=".85"/>
-        <ellipse cx="44" cy="50" rx="3.5" ry="4.5" fill="#0d0b1f"/>
-        <ellipse cx="56" cy="50" rx="3.5" ry="4.5" fill="#0d0b1f"/>
-        <path d="M46 58C48 60 52 60 54 58" stroke="#0d0b1f" stroke-width="2" stroke-linecap="round"/>
-        <polygon points="50,14 46,24 54,24" fill="#ffc857"/>
-      </svg>
-      <span class="cheb-sparkle" aria-hidden="true">✦</span>
-    </button>
-  </div>
-  <div class="logo"><i></i></div>
+  
   <a href="#pipeline">Как работает</a>
   <a href="#team">Команда</a>
   <a href="#voice">Голос</a>
+  <a href="/control">Центр управления</a>
   <a class="cta" href="#voice">Дать задачу</a>
-  <button class="account-button" id="accountButton" type="button"
-    aria-haspopup="menu" aria-expanded="false">
-    <span class="account-dot" aria-hidden="true"></span>
-    <span id="accountLabel">Аккаунт</span>
-  </button>
-  <div class="account-menu" id="accountMenu" role="menu" hidden>
-    <strong id="accountName">Аккаунт</strong>
-    <span id="accountEmail">Войдите в аккаунт</span>
-    <button id="accountLogout" type="button" role="menuitem">Выйти из аккаунта</button>
-  </div>
+  <button type="button" id="accBtn" class="acc-btn">Войти</button>
 </nav>
 
 <main>
   <!-- ===== Герой ===== -->
   <section class="hero wrap" id="top">
-    
+    <div class="eyebrow">Платформа</div>
     <h1>
       <span class="line"><span>Скажите «надо».</span></span>
-      <span class="line"><span>Команда <span class="rot" id="rot">ищет</span></span></span>
+      <span class="line"><span>Команда <span class="rot"><span id="rot">ищет</span><span class="rot-size" aria-hidden="true">проверяет</span></span></span></span>
       <span class="line"><span>Остальное — на нас.</span></span>
     </h1>
     <div class="actions">
@@ -467,6 +428,16 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <span id="vaultStatus" role="status"></span>
     </form>
     <div class="vault-grid" id="vaultList"></div>
+    <div class="panel-tg reveal" style="margin-top:28px;background:var(--ink2);border:1px solid var(--line);border-radius:20px;padding:20px">
+      <div class="label" style="margin-bottom:8px">Telegram</div>
+      <p class="lead" style="margin:0 0 14px">Привяжите Telegram, и переписка с ботом появится в чате «Telegram» на сайте.</p>
+      <div id="tgStatus" class="sub">Проверяем…</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn" id="tgLinkBtn" type="button">Получить код привязки</button>
+        <button class="btn ghost" id="tgUnlinkBtn" type="button" hidden>Отвязать</button>
+      </div>
+      <div id="tgCode" style="margin-top:14px;font-size:14px;line-height:1.6"></div>
+    </div>
   </section>
 
 <!-- ===== Расписание агентов ===== -->
@@ -503,7 +474,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
 <footer>
   <div class="wrap">
-    <span></span>
+    <span>© Помощник</span>
     <span>Имя и тексты заменяются в начале файла</span>
   </div>
 </footer>
@@ -1509,7 +1480,7 @@ function fillChatAgents(){
 }
 async function loadChats(){
   try {
-    const res = await apiFetch('/api/chats');
+    const res = await apiFetch('/api/tasks/chats');
     if (!res.ok) return;
     const {chats} = await res.json();
     if (currentChatId && !chats.some(c => c.id === currentChatId)){
@@ -1555,10 +1526,66 @@ async function loadChatMessages(){
       } else {
         const meta = agentNameByKey(t.agent) + (t.status === 'ошибка' ? ' · ошибка' : '');
         chatEls.msgs.appendChild(bubble('ag', t.response || '(пустой ответ)', meta));
+        if (t.response) chatEls.msgs.appendChild(speakBar(t.response));
+        if (t.agent && t.status === 'готово' && t.response) chatEls.msgs.appendChild(feedbackBar(t));
       }
     });
     chatEls.msgs.scrollTop = chatEls.msgs.scrollHeight;
   } catch (e) {}
+}
+function speakBar(text){
+  const bar = document.createElement('div');
+  bar.className = 'fb-bar';
+  bar.innerHTML = '<button type="button">Озвучить</button><span class="fb-note"></span>';
+  const btn = bar.querySelector('button');
+  const note = bar.querySelector('.fb-note');
+  btn.onclick = async () => {
+    btn.disabled = true;
+    note.textContent = 'готовим звук…';
+    try {
+      const res = await apiFetch('/api/voice/speak', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({text})
+      });
+      if (!res.ok){
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.detail || 'Озвучка недоступна');
+      }
+      const url = URL.createObjectURL(await res.blob());
+      const audio = new Audio(url);
+      audio.onended = () => { note.textContent = ''; URL.revokeObjectURL(url); };
+      note.textContent = '';
+      await audio.play();
+    } catch (err) {
+      note.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  };
+  return bar;
+}
+function feedbackBar(t){
+  const bar = document.createElement('div');
+  bar.className = 'fb-bar';
+  bar.innerHTML = '<button type="button" data-v="good">Полезно</button><button type="button" data-v="bad">Не то</button><span class="fb-note"></span>';
+  bar.querySelectorAll('button').forEach(btn => btn.onclick = async () => {
+    const verdict = btn.dataset.v;
+    const correction = verdict === 'bad' ? (window.prompt('Как агент должен был ответить? (можно оставить пустым)') || '') : '';
+    const note = bar.querySelector('.fb-note');
+    try {
+      const res = await apiFetch('/api/feedback', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({agent: t.agent, request: t.text, response: t.response, verdict, correction})
+      });
+      note.textContent = res.ok ? 'Спасибо, учту' : 'Не сохранилось';
+    } catch (err) {
+      note.textContent = err.message;
+    }
+    bar.querySelectorAll('button').forEach(b => b.disabled = true);
+  });
+  return bar;
 }
 function refreshChatView(){
   loadChats();
@@ -1572,7 +1599,7 @@ function selectChat(id){
 async function sendToChat(text, agentKey){
   if (!currentChatId){
     try {
-      const res = await apiFetch('/api/chats', {
+      const res = await apiFetch('/api/tasks/chats', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({title: text.slice(0, 60), agent: agentKey || chatEls.agent.value})
@@ -1625,55 +1652,77 @@ document.getElementById('tgTest').onclick = async () => {
   }
 };
 
+// ===== Привязка Telegram =====
+async function loadTgLink(){
+  try {
+    const res = await apiFetch('/api/telegram/link');
+    const d = await res.json();
+    document.getElementById('tgStatus').textContent = d.linked ? 'Telegram привязан. Переписка с ботом попадает в чат «Telegram».' : 'Telegram не привязан.';
+    document.getElementById('tgUnlinkBtn').hidden = !d.linked;
+    document.getElementById('tgLinkBtn').textContent = d.linked ? 'Привязать другой аккаунт' : 'Получить код привязки';
+  } catch (e) {}
+}
+document.getElementById('tgLinkBtn').onclick = async () => {
+  try {
+    const res = await apiFetch('/api/telegram/link-code', {method: 'POST'});
+    const d = await res.json();
+    document.getElementById('tgCode').innerHTML = '';
+    const t = document.createElement('div');
+    t.textContent = 'Отправьте боту в Telegram команду:';
+    const c = document.createElement('div');
+    c.style.cssText = 'font-size:22px;font-weight:800;margin:6px 0;letter-spacing:.1em';
+    c.textContent = '/link ' + d.code;
+    const n = document.createElement('div');
+    n.className = 'sub';
+    n.textContent = 'Код действует ' + d.ttl_minutes + ' минут.';
+    document.getElementById('tgCode').append(t, c, n);
+  } catch (err) {
+    document.getElementById('tgCode').textContent = err.message;
+  }
+};
+document.getElementById('tgUnlinkBtn').onclick = async () => {
+  if (!confirm('Отвязать Telegram? Переписка в боте перестанет попадать на сайт.')) return;
+  await apiFetch('/api/telegram/link', {method: 'DELETE'});
+  document.getElementById('tgCode').textContent = '';
+  loadTgLink();
+};
+
 // ===== Вход и загрузка данных аккаунта =====
 let authMode = 'login';
 function showAuthGate(){ document.getElementById('authGate').hidden = false; }
 function hideAuthGate(){ document.getElementById('authGate').hidden = true; }
-function startApp(){ fillAutoAgents(); fillChatAgents(); refreshChatView(); loadTasks(); loadSchedules(); loadVault(); }
-const accountButton = document.getElementById('accountButton');
-const accountMenu = document.getElementById('accountMenu');
-const accountLabel = document.getElementById('accountLabel');
-const accountName = document.getElementById('accountName');
-const accountEmail = document.getElementById('accountEmail');
-
-function setAccountState(profile) {
-  const signedIn = Boolean(profile?.email || profile?.nickname);
-  const name = profile?.nickname || profile?.email || 'Аккаунт';
-  accountButton.classList.toggle('signed-in', signedIn);
-  accountButton.setAttribute('aria-expanded', 'false');
-  accountLabel.textContent = signedIn ? name : 'Аккаунт';
-  accountName.textContent = signedIn ? name : 'Аккаунт';
-  accountEmail.textContent = profile?.email || 'Войдите в аккаунт';
-  accountMenu.hidden = true;
-}
-
-accountButton.onclick = () => {
-  if (!localStorage.getItem('home_token')) {
-    showAuthGate();
-    return;
-  }
-  accountMenu.hidden = !accountMenu.hidden;
-  accountButton.setAttribute('aria-expanded', String(!accountMenu.hidden));
-};
-
+function startApp(){ fillAutoAgents(); fillChatAgents(); refreshChatView(); loadTasks(); loadSchedules(); loadVault(); loadTgLink(); }
 document.getElementById('authToggle').onclick = () => {
   authMode = authMode === 'login' ? 'register' : 'login';
   document.getElementById('authTitle').textContent = authMode === 'login' ? 'Вход' : 'Регистрация';
   document.getElementById('authSubmit').textContent = authMode === 'login' ? 'Войти' : 'Создать аккаунт';
   document.getElementById('authToggle').textContent = authMode === 'login' ? 'Нет аккаунта? Регистрация' : 'Уже есть аккаунт? Войти';
   document.getElementById('authError').textContent = '';
+  document.getElementById('authNick').classList.toggle('show', authMode === 'register');
+};
+document.getElementById('authClose').onclick = () => hideAuthGate();
+function setAccount(nick){
+  const btn = document.getElementById('accBtn');
+  btn.textContent = nick || 'Войти';
+  btn.title = nick ? 'Нажмите, чтобы выйти' : 'Войти в аккаунт';
+}
+document.getElementById('accBtn').onclick = () => {
+  if (!localStorage.getItem('home_token')){ showAuthGate(); return; }
+  if (confirm('Выйти из аккаунта на этом устройстве?')) document.getElementById('logoutBtn').click();
 };
 document.getElementById('authForm').onsubmit = async (e) => {
   e.preventDefault();
   const email = document.getElementById('authEmail').value.trim();
   const password = document.getElementById('authPass').value;
   const url = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+  const nickname = document.getElementById('authNick').value.trim();
+  const payload = authMode === 'login' ? {email, password} : {email, password, nickname};
   try {
-    const res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email, password})});
+    const res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
     const data = await res.json().catch(() => ({}));
     if (!res.ok){ document.getElementById('authError').textContent = data.detail || 'Не получилось войти'; return; }
     localStorage.setItem('home_token', data.token);
-    setAccountState(data);
+    setAccount(data.nickname || data.email);
     document.getElementById('authPass').value = '';
     hideAuthGate();
     startApp();
@@ -1681,26 +1730,21 @@ document.getElementById('authForm').onsubmit = async (e) => {
     document.getElementById('authError').textContent = 'Нет связи с сервером';
   }
 };
-async function logoutAccount() {
+document.getElementById('logoutBtn').onclick = async () => {
   try { await apiFetch('/api/auth/logout', {method:'POST'}); } catch (e) {}
   localStorage.removeItem('home_token');
+  setAccount('');
   autoEls.list.innerHTML = '';
   feed.innerHTML = '<div class="feed-empty">Задачи появятся здесь</div>';
-  setAccountState(null);
   showAuthGate();
-}
-document.getElementById('logoutBtn').onclick = logoutAccount;
-document.getElementById('accountLogout').onclick = logoutAccount;
+};
 async function bootAuth(){
-  if (!localStorage.getItem('home_token')){
-    setAccountState(null);
-    showAuthGate();
-    return;
-  }
+  if (!localStorage.getItem('home_token')){ showAuthGate(); return; }
   try {
     const res = await apiFetch('/api/auth/me');
     if (res.ok){
-      setAccountState(await res.json());
+      const me = await res.json();
+      setAccount(me.nickname || me.email);
       hideAuthGate();
       startApp();
     }
@@ -1779,28 +1823,6 @@ vaultEls.btn.onclick = async () => {
     vaultEls.btn.disabled = false;
   }
 };
-
-const chebButton = document.getElementById('chebButton');
-const chebSpeech = document.getElementById('chebSpeech');
-const chebQuotes = [
-  'Привет! Я Чебурашка — твой помощник 🐾',
-  'Давай поставим новую задачу команде!',
-  'Всё под контролем, работаем в потоке ✨',
-  'Большие уши слышат любые идеи!'
-];
-let chebSpeechTimer;
-
-if (chebButton) {
-  chebButton.addEventListener('click', () => {
-    const quote = chebQuotes[Math.floor(Math.random() * chebQuotes.length)];
-    clearTimeout(chebSpeechTimer);
-    chebSpeech.textContent = quote;
-    chebSpeech.hidden = false;
-    chebSpeechTimer = setTimeout(() => {
-      chebSpeech.hidden = true;
-    }, 3500);
-  });
-}
 </script>
 </body>
 </html>

@@ -10,6 +10,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
 
 from auth import current_user_id
+from tools.context import run_as_user
 from fastapi.concurrency import run_in_threadpool
 from typing import Optional
 
@@ -87,6 +88,50 @@ def _history_prompt(conn, chat_id, text):
         lines.append(f"Пользователь: {r['text']}")
         lines.append(f"Агент: {r['response']}")
     return "Предыдущая переписка в этом чате:\n" + "\n".join(lines) + "\n\nНовый запрос пользователя: " + text
+
+
+def _mirror_to_telegram(account_id, chat_id, user_text, agent_response):
+    """Если чат — «Telegram», то сообщение с сайта и ответ агента уходят и в Telegram-бота."""
+    if not chat_id:
+        return
+    with closing(_connect()) as conn:
+        chat = conn.execute("SELECT title FROM chats WHERE id = ?", (chat_id,)).fetchone()
+    if chat is None or chat["title"] != "Telegram":
+        return
+    import telegram_link
+    from automation import send_telegram
+
+    tg_user = telegram_link.telegram_user_for(account_id)
+    if not tg_user:
+        return
+    send_telegram(tg_user, f"🖥 Вы (сайт): {user_text}")
+    if agent_response:
+        send_telegram(tg_user, f"🤖 Ответ: {agent_response}")
+
+
+def telegram_thread_add(conn, account_id, text, response, success, agent=None):
+    """Записывает сообщение в чат «Telegram» аккаунта (создаёт чат при необходимости)."""
+    now = time.time()
+    row = conn.execute(
+        "SELECT id FROM chats WHERE user_id = ? AND title = ? ORDER BY updated_at DESC LIMIT 1",
+        (account_id, "Telegram"),
+    ).fetchone()
+    if row:
+        chat_id = row["id"]
+    else:
+        chat_id = uuid.uuid4().hex
+        conn.execute(
+            "INSERT INTO chats (id, user_id, title, agent, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (chat_id, account_id, "Telegram", None, now, now),
+        )
+    conn.execute(
+        "INSERT INTO tasks (id, user_id, text, agent, chat_id, status, success, response, created_at, updated_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (uuid.uuid4().hex, account_id, text, agent, chat_id,
+         "готово" if success else "ошибка", int(success), response, now, now),
+    )
+    conn.execute("UPDATE chats SET updated_at = ? WHERE id = ?", (now, chat_id))
+    return chat_id
 
 
 def create_tasks_router(coordinator):
@@ -168,6 +213,8 @@ def create_tasks_router(coordinator):
 
         try:
             result = await run_in_threadpool(
+                run_as_user,
+                user_id,
                 coordinator.process_request,
                 history_text,
                 user_id=f"web:{user_id}",
@@ -192,6 +239,7 @@ def create_tasks_router(coordinator):
             row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
         if row is None:
             raise HTTPException(status_code=500, detail="Задача не сохранилась.")
+        _mirror_to_telegram(user_id, row["chat_id"], body.text, response)
         return _to_dict(row)
 
     @router.delete("/{task_id}", status_code=204)

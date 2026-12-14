@@ -1,8 +1,7 @@
-from memory.agent_memory import AgentMemory
+import inspect
 import logging
 from contextlib import nullcontext
 from typing import Any, Dict, List, Optional
-import inspect
 
 from agents.business_agent import BusinessAgent
 from agents.education_agent import EducationAgent
@@ -15,12 +14,13 @@ from agents.logistics_agent import LogisticsAgent
 from agents.product_manager_agent import ProductManagerAgent
 from agents.sales_agent import SalesAgent
 from agents.travel_agent import TravelAgent
-from services.ai import AIService
-from learning.training_manager import TrainingManager
-from learning.feedback_manager import FeedbackManager
-from learning.examples_manager import ExamplesManager
-from learning.skills_manager import SkillsManager
 from integrations.plugin_manager import PluginError, PluginManager
+from learning.examples_manager import ExamplesManager
+from learning.feedback_manager import FeedbackManager
+from learning.skills_manager import SkillsManager
+from learning.training_manager import TrainingManager
+from memory.agent_memory import AgentMemory
+from services.ai import AIService
 
 logger = logging.getLogger(__name__)
 

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Главная</title>
+<script src="https://telegram.org/js/telegram-web-app.js?65"></script>
 <style>
 /* ===== Палитра: тёмная база, коралл и лиловый, мятный акцент ===== */
 :root{
@@ -256,6 +257,37 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .chat-input textarea{flex:1;min-height:52px;max-height:160px;background:#0a0920;color:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font:inherit;font-size:15px;resize:vertical}
 .chat-input button{padding:13px 20px;border-radius:999px;border:0;background:var(--mint);color:var(--ink);font-weight:800;cursor:pointer}
 @media (max-width:760px){.chat-shell{grid-template-columns:1fr;height:auto}.chat-side{max-height:200px;border-right:0;border-bottom:1px solid var(--line)}.msg{max-width:92%}}
+
+.home1-cheb{position:fixed;z-index:55;right:26px;bottom:24px;width:86px;height:86px;border:1px solid rgba(94,242,194,.4);border-radius:50%;display:grid;place-items:center;background:rgba(21,18,46,.78);box-shadow:0 12px 42px rgba(0,0,0,.35),0 0 32px rgba(94,242,194,.12);backdrop-filter:blur(12px);cursor:pointer;transition:transform .45s var(--ease),box-shadow .45s var(--ease)}
+.home1-cheb:hover{transform:translateY(-5px) scale(1.05);box-shadow:0 16px 48px rgba(0,0,0,.4),0 0 42px rgba(94,242,194,.24)}
+.home1-cheb svg{width:68px;height:68px;overflow:visible;animation:chebFloat 3.2s ease-in-out infinite;transform-origin:50% 55%}
+.home1-cheb:hover svg{animation:chebHello .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes chebFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
+@keyframes chebHello{0%{transform:rotate(0) scale(1)}35%{transform:rotate(18deg) scale(1.12)}70%{transform:rotate(-14deg) scale(1.08)}100%{transform:rotate(0) scale(1)}}
+.home1-cheb-note{position:fixed;z-index:54;right:28px;bottom:122px;max-width:min(300px,calc(100vw - 40px));padding:12px 16px;border:1px solid var(--line);border-radius:18px;background:rgba(21,18,46,.92);color:var(--paper);font-size:14px;line-height:1.45;box-shadow:0 12px 36px rgba(0,0,0,.3);opacity:0;transform:translateY(8px) scale(.97);pointer-events:none;transition:opacity .25s,transform .25s}
+.home1-cheb-note.show{opacity:1;transform:none}
+.home1-tip{position:relative;z-index:56;flex:none;width:44px;height:44px;border:1px solid rgba(94,242,194,.42);border-radius:50%;display:grid;place-items:center;background:rgba(21,18,46,.82);box-shadow:0 10px 32px rgba(0,0,0,.28),0 0 28px rgba(94,242,194,.12);backdrop-filter:blur(12px);cursor:pointer;transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+.home1-tip:hover{transform:scale(1.06);box-shadow:0 12px 38px rgba(0,0,0,.34),0 0 36px rgba(94,242,194,.23)}
+.home1-tip svg{width:38px;height:38px;overflow:visible;transition:transform .65s cubic-bezier(.2,.8,.2,1)}
+.home1-tip:hover svg{transform:rotate(360deg)}
+.home1-tip-bubble{position:fixed;z-index:55;top:76px;left:calc(50% - 460px);width:min(310px,calc(100vw - 150px));padding:13px 16px;border:1px solid var(--line);border-radius:18px 18px 5px 18px;background:rgba(21,18,46,.94);color:var(--paper);font-size:14px;line-height:1.45;box-shadow:0 12px 36px rgba(0,0,0,.3);opacity:0;transform:translateY(-5px) scale(.97);transform-origin:top left;pointer-events:none;transition:opacity .22s,transform .22s}
+.home1-tip-bubble.show{opacity:1;transform:none}
+@media(max-width:860px){.home1-tip{width:40px;height:40px}.home1-tip svg{width:34px;height:34px}.home1-tip-bubble{top:72px;left:12px;width:min(280px,calc(100vw - 24px));font-size:13px}}
+@media(max-width:760px){.home1-cheb{width:72px;height:72px;right:16px;bottom:16px}.home1-cheb svg{width:58px;height:58px}.home1-cheb-note{right:16px;bottom:98px}}
+@media(prefers-reduced-motion:reduce){.home1-cheb svg{animation:none}}
+body.telegram-mini-app nav{top:calc(14px + var(--tg-safe-area-inset-top, 0px))}
+body.telegram-mini-app .home1-cheb{bottom:calc(24px + var(--tg-safe-area-inset-bottom, 0px))}
+body.telegram-mini-app .home1-tip-bubble{top:calc(76px + var(--tg-safe-area-inset-top, 0px))}
+
+
+.chat-input .chat-mic{width:44px;height:44px;flex:none;padding:10px;border:1px solid rgba(94,242,194,.35);border-radius:50%;background:rgba(94,242,194,.08);color:var(--mint);display:grid;place-items:center;transition:transform .25s var(--ease),background .25s,border-color .25s}
+.chat-input .chat-mic:hover{transform:scale(1.06);background:rgba(94,242,194,.16);border-color:var(--mint)}
+.chat-input .chat-mic svg{width:20px;height:20px}
+.chat-input .chat-mic .stop{display:none}
+.chat-input .chat-mic.on{background:var(--mint);color:var(--ink);border-color:var(--mint);animation:micRing 1.6s infinite}
+.chat-input .chat-mic.on .mic-ic{display:none}
+.chat-input .chat-mic.on .stop{display:block}
+
 </style>
 </head>
 <body>
@@ -287,6 +319,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
 
 <nav>
+  <button class="home1-tip" id="home1Tip" type="button" aria-label="Полезная подсказка от Чебурашки" title="Полезная подсказка">
+<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<circle cx="22" cy="48" r="18" fill="#5ef2c2" fill-opacity=".8" stroke="#5ef2c2" stroke-width="2"/><circle cx="78" cy="48" r="18" fill="#5ef2c2" fill-opacity=".8" stroke="#5ef2c2" stroke-width="2"/><circle cx="22" cy="48" r="10" fill="#a78bfa" fill-opacity=".5"/><circle cx="78" cy="48" r="10" fill="#a78bfa" fill-opacity=".5"/><path d="M35 32C35 22 65 22 65 32V62C65 72 35 72 35 62V32Z" fill="#5ef2c2"/><circle cx="50" cy="52" r="16" fill="#ff7a59" fill-opacity=".85"/><ellipse cx="44" cy="50" rx="3.5" ry="4.5" fill="#0d0b1f"/><ellipse cx="56" cy="50" rx="3.5" ry="4.5" fill="#0d0b1f"/><path d="M46 58C48 60 52 60 54 58" stroke="#0d0b1f" stroke-width="2" stroke-linecap="round"/><polygon points="50,14 46,24 54,24" fill="#ffc857"/>
+</svg></button><div class="home1-tip-bubble" id="home1TipBubble" role="status" aria-live="polite"></div>
   
   <a href="#pipeline">Как работает</a>
   <a href="#team">Команда</a>
@@ -296,10 +332,14 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   <button type="button" id="accBtn" class="acc-btn">Войти</button>
 </nav>
 
+<button class="home1-cheb" id="home1Cheb" type="button" aria-label="Позвать Чебурашку" title="Чебурашка — интерактивный помощник">
+<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<circle cx="22" cy="48" r="18" fill="#5ef2c2" fill-opacity=".8" stroke="#5ef2c2" stroke-width="2"/><circle cx="78" cy="48" r="18" fill="#5ef2c2" fill-opacity=".8" stroke="#5ef2c2" stroke-width="2"/><circle cx="22" cy="48" r="10" fill="#a78bfa" fill-opacity=".5"/><circle cx="78" cy="48" r="10" fill="#a78bfa" fill-opacity=".5"/><path d="M35 32C35 22 65 22 65 32V62C65 72 35 72 35 62V32Z" fill="#5ef2c2"/><circle cx="50" cy="52" r="16" fill="#ff7a59" fill-opacity=".85"/><ellipse cx="44" cy="50" rx="3.5" ry="4.5" fill="#0d0b1f"/><ellipse cx="56" cy="50" rx="3.5" ry="4.5" fill="#0d0b1f"/><path d="M46 58C48 60 52 60 54 58" stroke="#0d0b1f" stroke-width="2" stroke-linecap="round"/><polygon points="50,14 46,24 54,24" fill="#ffc857"/>
+</svg></button><div class="home1-cheb-note" id="home1ChebNote" role="status">Привет! Нажми «Дать задачу», и я помогу её распределить.</div>
+
 <main>
   <!-- ===== Герой ===== -->
   <section class="hero wrap" id="top">
-    <div class="eyebrow">Платформа</div>
     <h1>
       <span class="line"><span>Скажите «надо».</span></span>
       <span class="line"><span>Команда <span class="rot"><span id="rot">ищет</span><span class="rot-size" aria-hidden="true">проверяет</span></span></span></span>
@@ -309,7 +349,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <a class="magnet primary" href="#voice">Дать задачу голосом <span class="arrow">→</span></a>
       <a class="magnet ghost" href="#pipeline">Посмотреть процесс</a>
     </div>
-    <div class="scroll-cue">ПРОКРУТИТЕ<b></b></div>
   </section>
 
   <!-- ===== Бегущая строка ===== -->
@@ -373,7 +412,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         <canvas id="wave"></canvas>
         <textarea id="text" placeholder="Например: найти три похожих экспоната и описать их для карточки"></textarea>
         <div class="ctrl">
-          <button id="mic" aria-label="Голосовой ввод"><svg class="mic-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><svg class="stop" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2.5"/></svg></button>
+          <button id="mic" aria-label="Голосовой ввод, остановка после 2,5 секунды тишины" title="Нажмите один раз, говорите; остановится после 2,5 секунды тишины"><svg class="mic-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><svg class="stop" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2.5"/></svg></button>
           <div id="hint">Нажмите микрофон и говорите</div>
           <button id="send" disabled>Отправить</button>
         </div>
@@ -400,6 +439,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         <div class="chat-msgs" id="chatMsgs"></div>
         <form class="chat-input" id="chatForm" onsubmit="return false">
           <textarea id="chatText" placeholder="Напишите ответ агенту в этом чате" rows="1"></textarea>
+          <button class="chat-mic" id="chatMic" type="button" aria-label="Диктовать сообщение голосом, остановка после 2,5 секунды тишины" title="Нажмите один раз, говорите; остановится после 2,5 секунды тишины"><svg class="mic-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><svg class="stop" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2.5"/></svg></button>
           <button type="submit" id="chatSend">Отправить</button>
         </form>
       </div>
@@ -1238,49 +1278,94 @@ const feed = document.getElementById('feed');
 const empty = document.getElementById('empty');
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, base = '';
-if (SR){
-  rec = new SR();
-  rec.lang = 'ru-RU'; rec.continuous = true; rec.interimResults = true;
-  // Автоостановка: если никто не говорит SILENCE_MS миллисекунд, микрофон выключается сам
-  const SILENCE_MS = 4000;
-  let silenceTimer = null;
-  const armSilence = () => {
-    clearTimeout(silenceTimer);
-    silenceTimer = setTimeout(() => { if (listening) rec.stop(); }, SILENCE_MS);
-  };
-  rec.addEventListener('start', armSilence);
-  rec.addEventListener('result', armSilence);
-  rec.addEventListener('end', () => clearTimeout(silenceTimer));
-  rec.onstart = () => { listening = true; micBtn.classList.add('on'); hint.textContent = 'Говорите… микрофон сам выключится после паузы'; };
-  rec.onresult = e => {
-    let fin = '', inter = '';
-    for (let i = e.resultIndex; i < e.results.length; i++){
-      const t = e.results[i][0].transcript;
-      if (e.results[i].isFinal) fin += t; else inter += t;
-    }
-    if (fin) base = (base + ' ' + fin).trim();
-    textEl.value = (base + (inter ? ' ' + inter : '')).trim();
-    level = .6 + Math.random()*.4;
-    updateSend();
-  };
-  rec.onerror = e => { hint.textContent = e.error === 'not-allowed' ? 'Разрешите доступ к микрофону' : 'Не получилось распознать, попробуйте ещё раз'; };
-  rec.onend = () => { listening = false; level = 0; micBtn.classList.remove('on'); hint.textContent = textEl.value ? 'Проверьте текст и отправьте' : 'Нажмите микрофон и говорите'; };
-  micBtn.onclick = () => {
-    if (listening){ rec.stop(); return; }
-    base = textEl.value.trim();
-    try { rec.start(); } catch(err){ hint.textContent = 'Запустите запись ещё раз'; }
-  };
-} else {
-  micBtn.disabled = true; micBtn.style.opacity = .4;
-  hint.textContent = 'Голосовой ввод в этом браузере не поддерживается. Пишите текст ниже.';
+const chatMicBtn = document.getElementById('chatMic');
+let recognition = null, activeVoiceTarget = null, queuedVoiceTarget = null, voiceBase = '', silenceTimer = null;
+const VOICE_SILENCE_MS = 2500;
+function resetVoiceSilence(rec){
+  clearTimeout(silenceTimer);
+  silenceTimer = setTimeout(() => {
+    if (recognition === rec && listening) rec.stop();
+  }, VOICE_SILENCE_MS);
 }
+function setVoiceButtons(on, target=null){
+  listening = on;
+  micBtn.classList.toggle('on', on && target === textEl);
+  chatMicBtn.classList.toggle('on', on && target !== textEl);
+  level = on ? Math.max(level, .35) : 0;
+}
+function beginVoice(target){
+  if (!SR){ hint.textContent = 'Голосовой ввод в этом браузере не поддерживается'; return; }
+  const rec = new SR();
+  recognition = rec;
+  activeVoiceTarget = target;
+  voiceBase = target.value.trim();
+  rec.lang = 'ru-RU';
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.onstart = () => {
+    setVoiceButtons(true, target);
+    resetVoiceSilence(rec);
+    hint.textContent = target === textEl ? 'Говорите… микрофон выключится после 2,5 секунды тишины' : 'Диктовка в этом чате выключится после 2,5 секунды тишины';
+  };
+  rec.onresult = e => {
+    resetVoiceSilence(rec);
+    const finalParts = [];
+    let interim = '';
+    for (let i = 0; i < e.results.length; i++){
+      const result = e.results[i];
+      if (result.isFinal) finalParts.push(result[0].transcript.trim());
+      else interim += ' ' + result[0].transcript;
+    }
+    target.value = [voiceBase, finalParts.join(' '), interim.trim()].filter(Boolean).join(' ').replace(/\s+/g, ' ');
+    target.dispatchEvent(new Event('input', {bubbles:true}));
+    level = .6 + Math.random()*.4;
+  };
+  rec.onerror = e => {
+    hint.textContent = e.error === 'not-allowed' ? 'Разрешите доступ к микрофону' : e.error === 'no-speech' ? 'Не расслышала речь. Нажмите микрофон и попробуйте ещё раз' : 'Не получилось распознать, попробуйте ещё раз';
+  };
+  rec.onend = () => {
+    clearTimeout(silenceTimer);
+    if (recognition !== rec) return;
+    recognition = null;
+    activeVoiceTarget = null;
+    setVoiceButtons(false);
+    if (queuedVoiceTarget){
+      const next = queuedVoiceTarget;
+      queuedVoiceTarget = null;
+      beginVoice(next);
+      return;
+    }
+    hint.textContent = target.value.trim() ? 'Проверьте текст и отправьте' : 'Нажмите микрофон и говорите';
+  };
+  try { rec.start(); }
+  catch(err){
+    recognition = null; activeVoiceTarget = null; setVoiceButtons(false);
+    hint.textContent = 'Не удалось включить микрофон. Нажмите ещё раз.';
+  }
+}
+function toggleVoice(target){
+  if (!SR){
+    [micBtn,chatMicBtn].forEach(btn => { if(btn){btn.disabled=true;btn.style.opacity='.4';} });
+    hint.textContent = 'Голосовой ввод в этом браузере не поддерживается. Пишите текст.';
+    return;
+  }
+  if (recognition && listening){
+    if (activeVoiceTarget === target){ recognition.stop(); return; }
+    queuedVoiceTarget = target;
+    recognition.stop();
+    return;
+  }
+  queuedVoiceTarget = null;
+  beginVoice(target);
+}
+micBtn.onclick = () => toggleVoice(textEl);
+chatMicBtn.onclick = () => toggleVoice(document.getElementById('chatText'));
 
 // имитация уровня звука, когда распознавание недоступно — только для красоты
 setInterval(() => { if (listening) level = Math.random()*.9; else level *= .9; }, 120);
 
 function updateSend(){ sendBtn.disabled = !textEl.value.trim(); }
-textEl.addEventListener('input', () => { base = textEl.value; updateSend(); });
+textEl.addEventListener('input', updateSend);
 
 async function sendTask(text, agentKey, chatId){
   const res = await apiFetch('/api/tasks', {
@@ -1346,7 +1431,7 @@ sendBtn.onclick = () => {
   const t = textEl.value.trim();
   if (!t) return;
   if (empty) empty.remove();
-  textEl.value = ''; base = ''; updateSend();
+  textEl.value = ''; voiceBase = ''; updateSend();
   currentChatId = '';
   localStorage.removeItem('home_chat');
   sendToChat(t, null);
@@ -1689,6 +1774,13 @@ document.getElementById('tgUnlinkBtn').onclick = async () => {
 
 // ===== Вход и загрузка данных аккаунта =====
 let authMode = 'login';
+const telegramWebApp = window.Telegram && window.Telegram.WebApp;
+if (telegramWebApp && telegramWebApp.initData){
+  telegramWebApp.ready();
+  telegramWebApp.expand();
+  document.body.classList.add('telegram-mini-app');
+  if (telegramWebApp.setHeaderColor) telegramWebApp.setHeaderColor('bg_color');
+}
 function showAuthGate(){ document.getElementById('authGate').hidden = false; }
 function hideAuthGate(){ document.getElementById('authGate').hidden = true; }
 function startApp(){ fillAutoAgents(); fillChatAgents(); refreshChatView(); loadTasks(); loadSchedules(); loadVault(); loadTgLink(); }
@@ -1721,6 +1813,15 @@ document.getElementById('authForm').onsubmit = async (e) => {
     const res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
     const data = await res.json().catch(() => ({}));
     if (!res.ok){ document.getElementById('authError').textContent = data.detail || 'Не получилось войти'; return; }
+    if (telegramWebApp && telegramWebApp.initData){
+      const linkRes = await fetch('/api/auth/telegram-link', {
+        method:'POST',
+        headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + data.token},
+        body:JSON.stringify({init_data:telegramWebApp.initData})
+      });
+      const linkData = await linkRes.json().catch(() => ({}));
+      if (!linkRes.ok){ document.getElementById('authError').textContent = linkData.detail || 'Не удалось связать Telegram с аккаунтом'; return; }
+    }
     localStorage.setItem('home_token', data.token);
     setAccount(data.nickname || data.email);
     document.getElementById('authPass').value = '';
@@ -1739,16 +1840,62 @@ document.getElementById('logoutBtn').onclick = async () => {
   showAuthGate();
 };
 async function bootAuth(){
-  if (!localStorage.getItem('home_token')){ showAuthGate(); return; }
-  try {
-    const res = await apiFetch('/api/auth/me');
-    if (res.ok){
-      const me = await res.json();
-      setAccount(me.nickname || me.email);
-      hideAuthGate();
-      startApp();
+  const savedToken = localStorage.getItem('home_token');
+  if (savedToken){
+    try {
+      const res = await apiFetch('/api/auth/me');
+      if (res.ok){
+        const me = await res.json();
+        if (telegramWebApp && telegramWebApp.initData){
+          const linkRes = await fetch('/api/auth/telegram-link', {
+            method:'POST',
+            headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + savedToken},
+            body:JSON.stringify({init_data:telegramWebApp.initData})
+          });
+          if (!linkRes.ok){
+            const linkError = await linkRes.json().catch(() => ({}));
+            if (linkRes.status === 409){
+              localStorage.removeItem('home_token');
+              document.getElementById('authError').textContent = linkError.detail || 'Не удалось привязать этот аккаунт Telegram.';
+              showAuthGate();
+              return;
+            }
+            // Expired initData should not invalidate an already valid website session.
+          }
+        }
+        setAccount(me.nickname || me.email);
+        hideAuthGate();
+        startApp();
+        return;
+      }
+    } catch (e) { /* token could be expired; try Telegram or show login */ }
+    localStorage.removeItem('home_token');
+  }
+  if (telegramWebApp && telegramWebApp.initData){
+    try {
+      const res = await fetch('/api/auth/telegram-webapp', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({init_data:telegramWebApp.initData})
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok){
+        localStorage.setItem('home_token', data.token);
+        setAccount(data.nickname || data.email);
+        hideAuthGate();
+        startApp();
+        return;
+      }
+      if (res.status === 409){
+        document.getElementById('authError').textContent = data.detail || 'Войдите в существующий аккаунт, чтобы связать Telegram.';
+        showAuthGate();
+        return;
+      }
+      document.getElementById('authError').textContent = data.detail || 'Не удалось войти через Telegram.';
+    } catch (e){
+      document.getElementById('authError').textContent = 'Нет связи с сервером Mini App.';
     }
-  } catch (e) { /* 401 уже покажет вход */ }
+  }
+  showAuthGate();
 }
 bootAuth();
 
@@ -1823,6 +1970,10 @@ vaultEls.btn.onclick = async () => {
     vaultEls.btn.disabled = false;
   }
 };
+</script>
+<script>
+(()=>{const b=document.getElementById('home1Cheb'),n=document.getElementById('home1ChebNote');if(!b||!n)return;let timer;b.addEventListener('click',()=>{n.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>n.classList.remove('show'),3200)});})();
+(()=>{const b=document.getElementById('home1Tip'),n=document.getElementById('home1TipBubble');if(!b||!n)return;const tips=['Разбейте большую задачу на несколько коротких шагов — так агенту проще дать точный результат.','Выберите подходящего агента, если знаете, какая роль лучше справится с задачей.','Добавьте контекст и желаемый формат ответа — это поможет получить более полезный результат.','Проверьте ответ перед тем, как использовать его в работе.'];let i=-1,timer;b.addEventListener('click',()=>{i=(i+1)%tips.length;n.textContent=tips[i];n.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>n.classList.remove('show'),5200)});})();
 </script>
 </body>
 </html>

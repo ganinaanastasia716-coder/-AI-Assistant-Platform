@@ -53,6 +53,24 @@ def account_for(telegram_user_id) -> "str | None":
     return row["account_id"] if row else None
 
 
+def link_account(telegram_user_id, account_id: str) -> bool:
+    """Associate a verified Telegram identity with an existing site account."""
+    telegram_user_id = str(telegram_user_id)
+    with closing(_connect()) as conn:
+        row = conn.execute(
+            "SELECT account_id FROM links WHERE telegram_user_id = ?",
+            (telegram_user_id,),
+        ).fetchone()
+        if row and row["account_id"] != account_id:
+            return False
+        conn.execute(
+            "INSERT OR REPLACE INTO links (telegram_user_id, account_id, linked_at) VALUES (?, ?, ?)",
+            (telegram_user_id, account_id, time.time()),
+        )
+        conn.commit()
+    return True
+
+
 def telegram_user_for(account_id: str) -> "str | None":
     with closing(_connect()) as conn:
         row = conn.execute("SELECT telegram_user_id FROM links WHERE account_id = ?", (account_id,)).fetchone()
